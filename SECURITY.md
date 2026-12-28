@@ -2,7 +2,7 @@
 
 ## Périmètre
 
-**Académie FDE** est une application web 100 % statique exécutée côté client dans le navigateur :
+**FDE Academy** est une application web 100 % statique exécutée côté client dans le navigateur :
 - Aucun backend, aucune base de données distante, aucune collecte de télémétrie.
 - La progression est stockée uniquement en local via `localStorage` et exportée/importée manuellement au format JSON.
 

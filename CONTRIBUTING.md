@@ -1,6 +1,6 @@
-# Contribuer à Académie FDE
+# Contribuer à FDE Academy
 
-Merci de votre intérêt pour **Académie FDE** ! Ce projet vise à proposer un référentiel de formation clair, concret et sans friction pour le rôle de *Forward Deployed Engineer (FDE)*.
+Merci de votre intérêt pour **FDE Academy** ! Ce projet vise à proposer un référentiel de formation clair, concret et sans friction pour le rôle de *Forward Deployed Engineer (FDE)*.
 
 ## Principes du projet
 

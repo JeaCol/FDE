@@ -22,3 +22,6 @@ temp/
 
 # Node (if used locally for tooling)
 node_modules/
+
+# Instructions
+AGENTS.md

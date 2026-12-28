@@ -50,6 +50,18 @@ if (data) {
   assert(Array.isArray(data.courses) && data.courses.length > 0, "FDE_DATA.courses doit être un tableau non vide.");
   assert(Array.isArray(data.tools) && data.tools.length > 0, "FDE_DATA.tools doit être un tableau non vide.");
 
+  const toolIds = new Set();
+  for (const tool of data.tools || []) {
+    assert(tool.id && !toolIds.has(tool.id), `ID d'outil manquant ou dupliqué : ${tool.id}`);
+    toolIds.add(tool.id);
+    for (const field of ["name", "category", "role", "when", "pitfall"]) {
+      assert(
+        typeof tool[field] === "string" && tool[field].trim().length > 0,
+        `Outil ${tool.id} : champ "${field}" manquant ou vide.`
+      );
+    }
+  }
+
   const courseIds = new Set();
   const moduleIds = new Set();
   const quizIds = new Set();
@@ -63,6 +75,12 @@ if (data) {
       assert(mod.id && !moduleIds.has(mod.id), `ID de module manquant ou dupliqué : ${mod.id}`);
       moduleIds.add(mod.id);
       assert(mod.title && mod.code, `Module ${mod.id} : code ou titre manquant.`);
+      if (mod.tools !== undefined) {
+        assert(Array.isArray(mod.tools), `Module ${mod.id} : tools doit être un tableau.`);
+        for (const refId of mod.tools || []) {
+          assert(toolIds.has(refId), `Module ${mod.id} : référence outil inconnue (${refId}).`);
+        }
+      }
     }
 
     assert(Array.isArray(course.quiz) && course.quiz.length > 0, `Formation ${course.id} : aucun QCM.`);
@@ -77,18 +95,32 @@ if (data) {
       assert(typeof q.explanation === "string" && q.explanation.trim().length > 0, `Question ${q.id} : explication manquante.`);
     }
 
-    assert(course.caseStudy && course.caseStudy.title, `Formation ${course.id} : cas pratique manquant.`);
-  }
-
-  const toolIds = new Set();
-  for (const tool of data.tools || []) {
-    assert(tool.id && !toolIds.has(tool.id), `ID d'outil manquant ou dupliqué : ${tool.id}`);
-    toolIds.add(tool.id);
-    for (const field of ["name", "category", "role", "when", "pitfall"]) {
-      assert(
-        typeof tool[field] === "string" && tool[field].trim().length > 0,
-        `Outil ${tool.id} : champ "${field}" manquant ou vide.`
-      );
+    const cs = course.caseStudy;
+    assert(cs && cs.title, `Formation ${course.id} : cas pratique manquant.`);
+    if (cs) {
+      if (cs.type === "role_matrix") {
+        const roles = new Set(cs.roles || []);
+        assert(Array.isArray(cs.scenarios) && cs.scenarios.length > 0, `Cas ${course.id} : aucun scénario.`);
+        for (const s of cs.scenarios || []) {
+          assert(roles.has(s.expected), `Cas ${course.id} scénario ${s.id} : rôle attendu invalide (${s.expected}).`);
+        }
+      } else if (cs.type === "causal_audit") {
+        assert(Array.isArray(cs.steps) && cs.steps.length > 0, `Cas ${course.id} : aucune étape.`);
+        for (const st of cs.steps || []) {
+          assert(
+            Number.isInteger(st.expected) && st.expected >= 0 && st.expected < (st.options || []).length,
+            `Cas ${course.id} étape ${st.id} : index expected hors bornes.`
+          );
+        }
+      } else if (cs.type === "capstone") {
+        assert(Array.isArray(cs.acts) && cs.acts.length > 0, `Cas ${course.id} : aucun acte.`);
+        for (const act of cs.acts || []) {
+          assert(
+            Number.isInteger(act.expected) && act.expected >= 0 && act.expected < (act.options || []).length,
+            `Cas ${course.id} acte ${act.id} : index expected hors bornes.`
+          );
+        }
+      }
     }
   }
 

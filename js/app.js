@@ -2,18 +2,78 @@
   "use strict";
 
   const STORAGE_KEY = "fde_academy_state_v1";
+  const SCHEMA_VERSION = 2;
+  const PASS_THRESHOLD = 80;
+
+  const DEFAULT_WORKSHOP = {
+    projectName: "",
+    contextOperator: "",
+    contextWorkflow: "",
+    contextConstraints: "",
+    successMetric: "",
+    successBaseline: "",
+    successThreshold: "",
+    successFail: "",
+    wedgeIn: "",
+    wedgeOut: "",
+    integrationSources: "",
+    integrationAccess: "",
+    designArch: "",
+    designFailure: "",
+    designRollback: "",
+    prodMilestones: "",
+    prodRisks: "",
+    prodApprovers: "",
+    platformCore: "",
+    platformCustom: "",
+    stakeholderOperator: "",
+    stakeholderEng: "",
+    stakeholderSecurity: "",
+    stakeholderExec: "",
+    claims: [] // [{ type: "fait"|"hypothese"|"inconnu", text: string, invalidation: string }]
+  };
+
+  const EXAMPLE_WORKSHOP = {
+    projectName: "Validation de factures fournisseurs — Filiale Industrie Est",
+    contextOperator: "Équipe comptabilité fournisseurs (6 opérateurs), 200 factures/jour. Système de record : ERP SAP interne.",
+    contextWorkflow: "Réception PDF par email -> saisie manuelle montant/TVA/PO dans SAP -> contrôle croisé sur Excel -> validation chef de service si > 5 000 EUR.",
+    contextConstraints: "PII/RIB dans les PDF, exigence ZDR (zéro rétention) imposée par le RSSI, SSO Entra ID obligatoire, jalon pilote dans 3 semaines.",
+    successMetric: "Temps médian de traitement par facture validée et taux de rejet opérateur des suggestions.",
+    successBaseline: "6 min 30 s / facture (mesuré sur 150 factures via observation terrain), taux d'erreur de saisie 3,4 %.",
+    successThreshold: "< 2 min 30 s / facture et >= 95 % de précision sur les champs critiques, adoption >= 75 % sur 5 opérateurs pilotes.",
+    successFail: "Si après 2 semaines de pilote l'adoption reste < 50 % ou le taux d'erreur critique dépasse 2 %, arrêt et recadrage du wedge.",
+    wedgeIn: "1 filiale (200 factures/jour), extraction assistée + rapprochement bon de commande, validation humaine obligatoire > 5 000 EUR.",
+    wedgeOut: "Les 4 autres filiales, le paiement automatique bancaire, le RAG sur les contrats cadres (Phase 2).",
+    integrationSources: "Export quotidien bons de commande SAP (CSV SFTP) + boîte mail dédiée factures PDF. Doublons observés sur 4 % des PDF.",
+    integrationAccess: "SSO Entra ID (OIDC), RBAC par filiale (OPA), masquage déterministe des RIB avant tout appel LLM, secrets dans Vault.",
+    designArch: "File SQS idempotente (clé hash PDF + n° facture), validation Pandera/Pydantic en entrée, quarantaine des lignes invalides, appel LLM borné évalué sur 80 factures réelles.",
+    designFailure: "Dérive de séparateur décimal, PDF scanné illisible -> bascule quarantaine + file manuelle opérateur sans perte de données.",
+    designRollback: "Feature flag kill switch (coupure ingestion auto en < 10 s) + procédure de reprise manuelle documentée et testée avant go-live.",
+    prodMilestones: "S1 : golden dataset + SSO/masquage validés RSSI. S2 : mise en prod cohorte 5 opérateurs. S3 : bilan métrique Exec + décision Phase 2.",
+    prodRisks: "Délai provisionnement Entra ID (Owner : Lead IAM client, échéance J+5). Qualité scans PDF anciens (Owner : FDE, quarantaine J+8).",
+    prodApprovers: "RSSI (fiche blast radius), Lead Engineering client (runbook + contrat SFTP), VP Finance (Go Phase 2).",
+    platformCore: "Connecteur SFTP idempotent avec quarantaine + module de masquage déterministe RIB/PII (réutilisable sur 4 comptes en pipe).",
+    platformCustom: "Mapping des 12 codes analytiques spécifiques à SAP Filiale Est (coût estimé : 1 j/an, passation à l'IT client via fichier de config).",
+    stakeholderOperator: "Dès lundi : vos factures Filiale Est apparaissent pré-remplies avec surlignage des écarts. Bouton « Reprendre en manuel » toujours actif sans perte de saisie.",
+    stakeholderEng: "Contrat JSON Schema SFTP versionné, clé d'idempotence SHA-256, alertes Sentry/Grafana routées, runbook de rollback testé en pré-prod.",
+    stakeholderSecurity: "RIB masqués de façon déterministe avant appel LLM, contrat ZDR actif, filtrage RBAC par filiale, journal d'audit horodaté des accès.",
+    stakeholderExec: "Pilote 1 filiale livré dans 3 semaines avec validation humaine > 5 000 EUR. Décision demandée : sponsoriser le déblocage Entra ID sous 5 jours.",
+    claims: [
+      { type: "fait", text: "4 % des factures reçues sont des doublons de relance fournisseur (mesuré via DuckDB).", invalidation: "Déjà vérifié sur 600 factures réelles." },
+      { type: "hypothese", text: "80 % des PDF ont une couche texte exploitable sans OCR lourd.", invalidation: "Si > 30 % sont des scans dégradés sur l'échantillon S1, activer un pipeline OCR dédié." },
+      { type: "inconnu", text: "Délai réel de création du groupe Entra ID par l'équipe IAM centrale.", invalidation: "Réponse attendue du Lead IAM avant jeudi 16 h." }
+    ]
+  };
 
   const DEFAULT_STATE = {
-    completedModules: {}, // { moduleId: true }
-    quizAnswers: {},      // { courseId: { questionId: optionIndex } }
-    quizSubmitted: {},    // { courseId: true }
-    caseAnswers: {
-      f1: {},             // { scenarioId: roleName }
-      f2: {},             // { stepId: optionIndex }
-      f3: {}              // { actId: optionIndex }
-    },
-    caseSubmitted: {},    // { courseId: true }
-    toolStatus: {}        // { toolId: "todo" | "learning" | "mastered" }
+    schemaVersion: SCHEMA_VERSION,
+    completedModules: {},
+    quizAnswers: {},
+    quizSubmitted: {},
+    caseAnswers: { f1: {}, f2: {}, f3: {} },
+    caseSubmitted: {},
+    toolStatus: {},
+    workshop: structuredClone(DEFAULT_WORKSHOP)
   };
 
   let state = loadState();
@@ -21,24 +81,150 @@
   let currentSubtab = { f1: "theory", f2: "theory", f3: "theory" };
   let toolSearch = "";
   let toolCategory = "Toutes";
+  let focusedToolId = null;
+  let pendingModuleScroll = null;
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function isPlainObject(v) {
+    return v !== null && typeof v === "object" && !Array.isArray(v);
+  }
+
+  function sanitizeState(raw) {
+    if (!isPlainObject(raw)) return null;
+
+    const courses = window.FDE_DATA ? window.FDE_DATA.courses : [];
+    const tools = window.FDE_DATA ? window.FDE_DATA.tools : [];
+    const validModuleIds = new Set();
+    const courseById = {};
+    courses.forEach((c) => {
+      courseById[c.id] = c;
+      c.modules.forEach((m) => validModuleIds.add(m.id));
+    });
+    const validToolIds = new Set(tools.map((t) => t.id));
+    const validToolStatuses = new Set(["todo", "learning", "mastered"]);
+
+    const clean = structuredClone(DEFAULT_STATE);
+
+    if (isPlainObject(raw.completedModules)) {
+      Object.keys(raw.completedModules).forEach((mId) => {
+        if (validModuleIds.has(mId) && raw.completedModules[mId] === true) {
+          clean.completedModules[mId] = true;
+        }
+      });
+    }
+
+    if (isPlainObject(raw.quizAnswers)) {
+      courses.forEach((c) => {
+        const src = raw.quizAnswers[c.id];
+        if (!isPlainObject(src)) return;
+        const dst = {};
+        c.quiz.forEach((q) => {
+          const val = src[q.id];
+          if (Number.isInteger(val) && val >= 0 && val < q.options.length) {
+            dst[q.id] = val;
+          }
+        });
+        if (Object.keys(dst).length > 0) clean.quizAnswers[c.id] = dst;
+      });
+    }
+
+    if (isPlainObject(raw.quizSubmitted)) {
+      courses.forEach((c) => {
+        if (raw.quizSubmitted[c.id] === true) {
+          const answers = clean.quizAnswers[c.id] || {};
+          if (Object.keys(answers).length === c.quiz.length) {
+            clean.quizSubmitted[c.id] = true;
+          }
+        }
+      });
+    }
+
+    if (isPlainObject(raw.caseAnswers)) {
+      courses.forEach((c) => {
+        const src = raw.caseAnswers[c.id];
+        if (!isPlainObject(src)) return;
+        const dst = {};
+        if (c.caseStudy.type === "role_matrix") {
+          const validRoles = new Set(c.caseStudy.roles);
+          c.caseStudy.scenarios.forEach((s) => {
+            if (typeof src[s.id] === "string" && validRoles.has(src[s.id])) {
+              dst[s.id] = src[s.id];
+            }
+          });
+        } else if (c.caseStudy.type === "causal_audit") {
+          c.caseStudy.steps.forEach((st) => {
+            const val = src[st.id];
+            if (Number.isInteger(val) && val >= 0 && val < st.options.length) {
+              dst[st.id] = val;
+            }
+          });
+        } else if (c.caseStudy.type === "capstone") {
+          c.caseStudy.acts.forEach((act) => {
+            const val = src[act.id];
+            if (Number.isInteger(val) && val >= 0 && val < act.options.length) {
+              dst[act.id] = val;
+            }
+          });
+        }
+        clean.caseAnswers[c.id] = dst;
+      });
+    }
+
+    if (isPlainObject(raw.caseSubmitted)) {
+      courses.forEach((c) => {
+        if (raw.caseSubmitted[c.id] === true) {
+          const needed = getCaseTotal(c);
+          const count = Object.keys(clean.caseAnswers[c.id] || {}).length;
+          if (count === needed) clean.caseSubmitted[c.id] = true;
+        }
+      });
+    }
+
+    if (isPlainObject(raw.toolStatus)) {
+      Object.keys(raw.toolStatus).forEach((tId) => {
+        if (validToolIds.has(tId) && validToolStatuses.has(raw.toolStatus[tId])) {
+          clean.toolStatus[tId] = raw.toolStatus[tId];
+        }
+      });
+    }
+
+    if (isPlainObject(raw.workshop)) {
+      Object.keys(DEFAULT_WORKSHOP).forEach((key) => {
+        if (key === "claims") return;
+        if (typeof raw.workshop[key] === "string") {
+          clean.workshop[key] = raw.workshop[key].slice(0, 4000);
+        }
+      });
+      if (Array.isArray(raw.workshop.claims)) {
+        const validTypes = new Set(["fait", "hypothese", "inconnu"]);
+        clean.workshop.claims = raw.workshop.claims
+          .filter((item) => isPlainObject(item) && validTypes.has(item.type) && typeof item.text === "string" && item.text.trim())
+          .slice(0, 50)
+          .map((item) => ({
+            type: item.type,
+            text: item.text.trim().slice(0, 500),
+            invalidation: typeof item.invalidation === "string" ? item.invalidation.trim().slice(0, 500) : ""
+          }));
+      }
+    }
+
+    return clean;
+  }
 
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULT_STATE);
       const parsed = JSON.parse(raw);
-      return {
-        completedModules: parsed.completedModules || {},
-        quizAnswers: parsed.quizAnswers || {},
-        quizSubmitted: parsed.quizSubmitted || {},
-        caseAnswers: {
-          f1: (parsed.caseAnswers && parsed.caseAnswers.f1) || {},
-          f2: (parsed.caseAnswers && parsed.caseAnswers.f2) || {},
-          f3: (parsed.caseAnswers && parsed.caseAnswers.f3) || {}
-        },
-        caseSubmitted: parsed.caseSubmitted || {},
-        toolStatus: parsed.toolStatus || {}
-      };
+      return sanitizeState(parsed) || structuredClone(DEFAULT_STATE);
     } catch (e) {
       return structuredClone(DEFAULT_STATE);
     }
@@ -46,6 +232,7 @@
 
   function saveState() {
     try {
+      state.schemaVersion = SCHEMA_VERSION;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
       showToast("Impossible d'enregistrer dans localStorage.");
@@ -58,10 +245,55 @@
     el.textContent = msg;
     el.classList.remove("hidden");
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => el.classList.add("hidden"), 2600);
+    showToast._timer = setTimeout(() => el.classList.add("hidden"), 2800);
   }
 
-  // ---- Metrics Calculation ----
+  // ---- Tool <-> Module Index ----
+  function getToolById(toolId) {
+    return window.FDE_DATA.tools.find((t) => t.id === toolId) || null;
+  }
+
+  function getModulesUsingTool(toolId) {
+    const refs = [];
+    window.FDE_DATA.courses.forEach((c) => {
+      c.modules.forEach((m) => {
+        if (Array.isArray(m.tools) && m.tools.includes(toolId)) {
+          refs.push({ courseId: c.id, moduleId: m.id, code: m.code, title: m.title });
+        }
+      });
+    });
+    return refs;
+  }
+
+  // ---- Metrics Calculation (Real Score Weighting) ----
+  function getCaseTotal(course) {
+    if (course.caseStudy.type === "role_matrix") return course.caseStudy.scenarios.length;
+    if (course.caseStudy.type === "causal_audit") return course.caseStudy.steps.length;
+    if (course.caseStudy.type === "capstone") return course.caseStudy.acts.length;
+    return 0;
+  }
+
+  function getCaseScore(course) {
+    if (!state.caseSubmitted[course.id]) return null;
+    const ans = state.caseAnswers[course.id] || {};
+    if (course.caseStudy.type === "role_matrix") {
+      const total = course.caseStudy.scenarios.length;
+      const ok = course.caseStudy.scenarios.filter((s) => ans[s.id] === s.expected).length;
+      return { ok, total, pct: total ? Math.round((ok / total) * 100) : 0 };
+    }
+    if (course.caseStudy.type === "causal_audit") {
+      const total = course.caseStudy.steps.length;
+      const ok = course.caseStudy.steps.filter((s) => ans[s.id] === s.expected).length;
+      return { ok, total, pct: total ? Math.round((ok / total) * 100) : 0 };
+    }
+    if (course.caseStudy.type === "capstone") {
+      const total = course.caseStudy.acts.length;
+      const ok = course.caseStudy.acts.filter((a) => ans[a.id] === a.expected).length;
+      return { ok, total, pct: total ? Math.round((ok / total) * 100) : 0 };
+    }
+    return null;
+  }
+
   function getCourseStats(course) {
     const totalModules = course.modules.length;
     const doneModules = course.modules.filter((m) => state.completedModules[m.id]).length;
@@ -75,14 +307,18 @@
         if (qAnswers[q.id] === q.answer) quizCorrect += 1;
       });
     }
+    const quizPct = quizDone && totalQuestions ? Math.round((quizCorrect / totalQuestions) * 100) : null;
+    const quizPassed = quizPct !== null && quizPct >= PASS_THRESHOLD;
 
     const caseDone = Boolean(state.caseSubmitted[course.id]);
     const caseScore = getCaseScore(course);
+    const casePct = caseScore ? caseScore.pct : null;
+    const casePassed = casePct !== null && casePct >= PASS_THRESHOLD;
 
-    // Weighted progress: 60% modules, 20% quiz submitted, 20% case submitted
+    // Weighted progress by ACTUAL mastery: 60% modules, 20% real QCM score, 20% real Case score
     const modWeight = totalModules ? (doneModules / totalModules) * 60 : 0;
-    const quizWeight = quizDone ? 20 : 0;
-    const caseWeight = caseDone ? 20 : 0;
+    const quizWeight = quizPct !== null ? (quizPct / 100) * 20 : 0;
+    const caseWeight = casePct !== null ? (casePct / 100) * 20 : 0;
     const pct = Math.round(modWeight + quizWeight + caseWeight);
 
     return {
@@ -91,32 +327,14 @@
       totalQuestions,
       quizDone,
       quizCorrect,
-      quizPct: quizDone && totalQuestions ? Math.round((quizCorrect / totalQuestions) * 100) : null,
+      quizPct,
+      quizPassed,
       caseDone,
       caseScore,
+      casePct,
+      casePassed,
       pct
     };
-  }
-
-  function getCaseScore(course) {
-    if (!state.caseSubmitted[course.id]) return null;
-    const ans = state.caseAnswers[course.id] || {};
-    if (course.caseStudy.type === "role_matrix") {
-      const total = course.caseStudy.scenarios.length;
-      const ok = course.caseStudy.scenarios.filter((s) => ans[s.id] === s.expected).length;
-      return { ok, total };
-    }
-    if (course.caseStudy.type === "causal_audit") {
-      const total = course.caseStudy.steps.length;
-      const ok = course.caseStudy.steps.filter((s) => ans[s.id] === s.expected).length;
-      return { ok, total };
-    }
-    if (course.caseStudy.type === "capstone") {
-      const total = course.caseStudy.acts.length;
-      const ok = course.caseStudy.acts.filter((a) => ans[a.id] === a.expected).length;
-      return { ok, total };
-    }
-    return null;
   }
 
   function getGlobalStats() {
@@ -124,7 +342,7 @@
     const statsByCourse = {};
     let totalModules = 0;
     let doneModules = 0;
-    let quizScores = [];
+    const quizScores = [];
     let sumCoursePct = 0;
 
     courses.forEach((c) => {
@@ -148,11 +366,43 @@
       ? Math.round(quizScores.reduce((a, b) => a + b, 0) / quizScores.length)
       : null;
 
+    const f1 = statsByCourse.f1;
+    const f2 = statsByCourse.f2;
+    const f3 = statsByCourse.f3;
+
     let maturity = "Observateur";
-    if (overallPct >= 85 && statsByCourse.f3.pct >= 80) maturity = "Prêt pour le terrain Sénior";
-    else if (overallPct >= 60) maturity = "FDE Autonome";
-    else if (overallPct >= 35) maturity = "FDE Opérationnel";
-    else if (overallPct >= 15) maturity = "Apprenti FDE";
+    const blockers = [];
+
+    const seniorReady =
+      overallPct >= 85 &&
+      f1.quizPassed && f1.casePassed &&
+      f2.quizPassed && f2.casePassed &&
+      f3.quizPassed && f3.casePassed &&
+      masteredTools >= 12;
+
+    const autonomousReady = overallPct >= 60 && f1.quizPassed && f2.quizPassed;
+    const operationalReady = overallPct >= 35 && f1.quizPassed;
+
+    if (seniorReady) {
+      maturity = "Prêt pour la Phase B (Terrain)";
+    } else if (autonomousReady) {
+      maturity = "FDE Autonome";
+      if (!f2.casePassed) blockers.push("Valider le cas pratique F2 avec un score ≥ 80 %.");
+      if (!f3.quizPassed) blockers.push("Valider le QCM F3 avec un score ≥ 80 %.");
+      if (!f3.casePassed) blockers.push("Valider le Capstone F3 (5 actes) avec un score ≥ 80 %.");
+      if (masteredTools < 12) blockers.push(`Maîtriser au moins 12 outils terrain (${masteredTools}/12 actuellement).`);
+      if (overallPct < 85) blockers.push(`Atteindre 85 % de progression globale (${overallPct}% actuellement).`);
+    } else if (operationalReady) {
+      maturity = "FDE Opérationnel";
+      if (!f2.quizPassed) blockers.push("Valider le QCM F2 avec un score ≥ 80 % pour passer au niveau FDE Autonome.");
+      if (overallPct < 60) blockers.push(`Atteindre 60 % de progression globale (${overallPct}% actuellement).`);
+    } else if (overallPct >= 15) {
+      maturity = "Apprenti FDE";
+      if (!f1.quizPassed) blockers.push("Valider le QCM F1 avec un score ≥ 80 % pour passer au niveau FDE Opérationnel.");
+      if (overallPct < 35) blockers.push(`Atteindre 35 % de progression globale (${overallPct}% actuellement).`);
+    } else {
+      blockers.push("Compléter les premiers modules F1 et atteindre 15 % de progression pour quitter le niveau Observateur.");
+    }
 
     return {
       overallPct,
@@ -163,6 +413,7 @@
       masteredTools,
       learningTools,
       maturity,
+      blockers,
       statsByCourse
     };
   }
@@ -177,15 +428,66 @@
     });
   }
 
-  // ---- Navigation ----
-  function switchView(viewId) {
-    currentView = viewId;
+  // ---- Hash Routing & Navigation ----
+  function buildHash(viewId) {
+    if (viewId === "f1" || viewId === "f2" || viewId === "f3") {
+      const sub = currentSubtab[viewId] || "theory";
+      return `#${viewId}/${sub}`;
+    }
+    if (viewId === "tools" && focusedToolId) {
+      return `#tools/${focusedToolId}`;
+    }
+    return `#${viewId}`;
+  }
+
+  function applyHashFromLocation() {
+    const raw = (window.location.hash || "").replace(/^#/, "").trim();
+    if (!raw) {
+      currentView = "dashboard";
+      focusedToolId = null;
+      return;
+    }
+    const [part1, part2] = raw.split("/");
+    if (part1 === "dashboard" || part1 === "workshop") {
+      currentView = part1;
+      focusedToolId = null;
+    } else if (part1 === "tools") {
+      currentView = "tools";
+      focusedToolId = part2 && getToolById(part2) ? part2 : null;
+    } else if (part1 === "f1" || part1 === "f2" || part1 === "f3") {
+      currentView = part1;
+      focusedToolId = null;
+      if (part2 === "theory" || part2 === "quiz" || part2 === "case") {
+        currentSubtab[part1] = part2;
+      }
+    }
+  }
+
+  function syncNavActive() {
     document.querySelectorAll(".nav-item").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.view === viewId);
+      btn.classList.toggle("active", btn.dataset.view === currentView);
     });
+  }
+
+  function switchView(viewId, opts) {
+    const options = opts || {};
+    currentView = viewId;
+    if (options.subtab && (viewId === "f1" || viewId === "f2" || viewId === "f3")) {
+      currentSubtab[viewId] = options.subtab;
+    }
+    focusedToolId = options.toolId || null;
+    pendingModuleScroll = options.moduleId || null;
+
+    const targetHash = buildHash(viewId);
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    syncNavActive();
     document.getElementById("sidebar").classList.remove("open");
     render();
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (!pendingModuleScroll) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   }
 
   function render() {
@@ -193,16 +495,23 @@
     const subEl = document.getElementById("view-subtitle");
     const container = document.getElementById("view-container");
 
+    syncNavActive();
+
     if (currentView === "dashboard") {
       titleEl.textContent = "Tableau de bord";
-      subEl.textContent = "Suivi de progression, validation des acquis et maîtrise des 22 outils terrain.";
+      subEl.textContent = "Suivi pondéré par maîtrise réelle (seuil 80 %), validation des acquis et 22 outils terrain.";
       container.innerHTML = renderDashboard();
       bindDashboardEvents();
     } else if (currentView === "tools") {
       titleEl.textContent = "Catalogue d'outils FDE";
-      subEl.textContent = "22 outils terrain classés par domaine, usage réel et pièges à éviter.";
+      subEl.textContent = "22 outils terrain classés par domaine, usage réel, pièges et liens vers les modules.";
       container.innerHTML = renderToolsView();
       bindToolsEvents();
+    } else if (currentView === "workshop") {
+      titleEl.textContent = "Atelier Cadrage FDE (7 étapes)";
+      subEl.textContent = "Transformez un problème flou en plan déployable avec garde-fous, hypothèses et export Markdown.";
+      container.innerHTML = renderWorkshopView();
+      bindWorkshopEvents();
     } else {
       const course = window.FDE_DATA.courses.find((c) => c.id === currentView);
       if (!course) return;
@@ -210,6 +519,16 @@
       subEl.textContent = course.subtitle;
       container.innerHTML = renderCourseView(course);
       bindCourseEvents(course);
+
+      if (pendingModuleScroll) {
+        const target = document.getElementById("module-" + pendingModuleScroll);
+        pendingModuleScroll = null;
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          target.classList.add("highlighted");
+          setTimeout(() => target.classList.remove("highlighted"), 2400);
+        }
+      }
     }
     updateSidebarMetrics();
   }
@@ -223,18 +542,18 @@
       .map((c) => {
         const st = g.statsByCourse[c.id];
         const quizBadge = st.quizDone
-          ? `<span class="badge ${st.quizPct >= 80 ? "badge-success" : "badge-warning"}">QCM : ${st.quizCorrect}/${st.totalQuestions} (${st.quizPct}%)</span>`
-          : `<span class="badge badge-neutral">QCM : non validé</span>`;
+          ? `<span class="badge ${st.quizPassed ? "badge-success" : "badge-warning"}">QCM : ${st.quizCorrect}/${st.totalQuestions} (${st.quizPct}%)${st.quizPassed ? "" : " — < 80%"}</span>`
+          : `<span class="badge badge-neutral">QCM : non passé (${st.totalQuestions} q.)</span>`;
         const caseBadge = st.caseDone
-          ? `<span class="badge ${st.caseScore.ok === st.caseScore.total ? "badge-success" : "badge-warning"}">Cas pratique : ${st.caseScore.ok}/${st.caseScore.total}</span>`
+          ? `<span class="badge ${st.casePassed ? "badge-success" : "badge-warning"}">Cas pratique : ${st.caseScore.ok}/${st.caseScore.total} (${st.casePct}%)</span>`
           : `<span class="badge badge-neutral">Cas pratique : à faire</span>`;
 
         return `
           <div class="course-progress-row">
             <div class="course-progress-top">
               <div>
-                <strong>${c.code} — ${c.title}</strong>
-                <div class="card-meta">${c.duration} · Modules : ${st.doneModules}/${st.totalModules}</div>
+                <strong>${escapeHtml(c.code)} — ${escapeHtml(c.title)}</strong>
+                <div class="card-meta">${escapeHtml(c.duration)} · Modules : ${st.doneModules}/${st.totalModules}</div>
               </div>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 ${quizBadge}
@@ -250,12 +569,16 @@
       })
       .join("");
 
+    const blockersHtml = g.blockers.length
+      ? `<ul class="blockers-list">${g.blockers.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+      : `<ul class="blockers-list"><li class="ok">Tous les seuils de validation (≥ 80 %) sont atteints. Prêt pour la Phase B (4 preuves terrain).</li></ul>`;
+
     return `
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Progression globale</div>
+          <div class="kpi-label">Progression pondérée</div>
           <div class="kpi-value">${g.overallPct}%</div>
-          <div class="kpi-sub">Niveau : <strong>${g.maturity}</strong></div>
+          <div class="kpi-sub">Niveau : <strong>${escapeHtml(g.maturity)}</strong></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Modules validés</div>
@@ -265,7 +588,7 @@
         <div class="kpi-card">
           <div class="kpi-label">Score moyen QCM</div>
           <div class="kpi-value">${g.avgQuiz !== null ? g.avgQuiz + "%" : "—"}</div>
-          <div class="kpi-sub">Sur les QCM soumis</div>
+          <div class="kpi-sub">Seuil de validation : ${PASS_THRESHOLD} %</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Outils maîtrisés</div>
@@ -278,7 +601,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">Avancement par formation</div>
-            <div class="card-meta">Chaque formation combine cours théoriques (60 %), QCM commenté (20 %) et cas pratique (20 %).</div>
+            <div class="card-meta">Pondération par maîtrise réelle : cours (60 %), score QCM (20 %) et score cas pratique (20 %). Un clic aléatoire ne valide plus un parcours.</div>
           </div>
         </div>
         ${courseRowsHtml}
@@ -287,15 +610,26 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Rappel de la méthode FDE</div>
+            <div class="card-title">Critères pour passer au niveau suivant</div>
+            <div class="card-meta">Niveau actuel : ${escapeHtml(g.maturity)}</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" data-goto="workshop">Ouvrir l'Atelier Cadrage</button>
+        </div>
+        ${blockersHtml}
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Rappel de la posture FDE</div>
             <div class="card-meta">Deux réalités qui cadrent ce parcours</div>
           </div>
         </div>
         <p style="font-size:0.92rem; margin-bottom:10px;">
-          1. <strong>Aucune formation théorique ne fabrique un FDE sénior</strong> : la Formation 3 vous amène à l'autonomie sur un déploiement simulé en milieu dégradé ; la séniorité s'acquiert ensuite sur le terrain (Phase B : 4 preuves observables).
+          1. <strong>Pas de fétichisme du titre</strong> : « FDE » est aussi un buzzword du moment. Ce que cette académie entraîne — cadrer un wedge, livrer dans un SI hostile, arbitrer vitesse/sûreté et remonter dans le core — s'applique quel que soit l'intitulé exact du poste.
         </p>
         <p style="font-size:0.92rem;">
-          2. <strong>Persistance locale</strong> : votre progression est sauvegardée automatiquement dans votre navigateur (<code>localStorage</code>). Utilisez « Exporter JSON » pour sauvegarder ou transférer votre suivi.
+          2. <strong>Persistance locale</strong> : votre progression et votre Atelier Cadrage sont sauvegardés dans votre navigateur (<code>localStorage</code>). Utilisez « Exporter JSON » pour sauvegarder ou transférer votre suivi.
         </p>
       </div>
     `;
@@ -320,13 +654,13 @@
     return `
       <div class="course-banner">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-          <strong>${course.code} : ${course.title}</strong>
+          <strong>${escapeHtml(course.code)} : ${escapeHtml(course.title)}</strong>
           <span class="badge ${st.pct === 100 ? "badge-success" : "badge-accent"}">Progression : ${st.pct}%</span>
         </div>
         <div class="course-meta-row">
-          <span><strong>Durée :</strong> ${course.duration}</span>
-          <span><strong>Public :</strong> ${course.audience}</span>
-          <span><strong>Prérequis :</strong> ${course.prerequisite}</span>
+          <span><strong>Durée :</strong> ${escapeHtml(course.duration)}</span>
+          <span><strong>Public :</strong> ${escapeHtml(course.audience)}</span>
+          <span><strong>Prérequis :</strong> ${escapeHtml(course.prerequisite)}</span>
         </div>
       </div>
 
@@ -335,10 +669,10 @@
           Cours théorique (${st.doneModules}/${st.totalModules})
         </button>
         <button class="subtab ${activeTab === "quiz" ? "active" : ""}" data-subtab="quiz">
-          QCM de vérification ${st.quizDone ? "(" + st.quizCorrect + "/" + st.totalQuestions + ")" : ""}
+          QCM (${course.quiz.length} q.)${st.quizDone ? " — " + st.quizPct + "%" : ""}
         </button>
         <button class="subtab ${activeTab === "case" ? "active" : ""}" data-subtab="case">
-          Cas pratique ${st.caseDone ? "(Validé)" : ""}
+          Cas pratique ${st.caseDone ? "(" + st.caseScore.ok + "/" + st.caseScore.total + ")" : ""}
         </button>
       </div>
 
@@ -359,7 +693,6 @@
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"></path>
             </marker>
           </defs>
-          <!-- Nodes -->
           <rect x="10" y="30" width="145" height="66" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"></rect>
           <text x="82" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">1. Problème flou</text>
           <text x="82" y="76" text-anchor="middle" font-size="10.5" fill="#475569">Observation opérateur</text>
@@ -380,13 +713,11 @@
           <text x="796" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">5. Retour Core</text>
           <text x="796" y="76" text-anchor="middle" font-size="10.5" fill="#15803d">Produit vs custom</text>
 
-          <!-- Forward arrows -->
           <line x1="155" y1="63" x2="184" y2="63" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"></line>
           <line x1="333" y1="63" x2="362" y2="63" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"></line>
           <line x1="511" y1="63" x2="540" y2="63" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"></line>
           <line x1="689" y1="63" x2="718" y2="63" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"></line>
 
-          <!-- Feedback loops -->
           <path d="M 438 96 L 438 135 L 260 135 L 260 100" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-back)"></path>
           <text x="349" y="150" text-anchor="middle" font-size="10.5" fill="#b45309">Contrainte droits/sécu -> Redécoupage du Wedge</text>
 
@@ -404,28 +735,46 @@
     html += course.modules
       .map((m) => {
         const done = Boolean(state.completedModules[m.id]);
-        const paras = (m.paragraphs || []).map((p) => `<p>${p}</p>`).join("");
+        const paras = (m.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
         const bullets = m.bullets
-          ? `<ul>${m.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>`
+          ? `<ul>${m.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
           : "";
         let tableHtml = "";
         if (m.table) {
-          const ths = m.table.headers.map((h) => `<th>${h}</th>`).join("");
+          const ths = m.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
           const trs = m.table.rows
-            .map((row) => `<tr>${row.map((cell, idx) => `<td>${idx === 0 ? "<strong>" + cell + "</strong>" : cell}</td>`).join("")}</tr>`)
+            .map(
+              (row) =>
+                `<tr>${row.map((cell, idx) => `<td>${idx === 0 ? "<strong>" + escapeHtml(cell) + "</strong>" : escapeHtml(cell)}</td>`).join("")}</tr>`
+            )
             .join("");
           tableHtml = `<div class="table-wrap"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
         }
-        const callout = m.callout ? `<div class="callout">${m.callout}</div>` : "";
+        const callout = m.callout ? `<div class="callout">${escapeHtml(m.callout)}</div>` : "";
+
+        let toolsHtml = "";
+        if (Array.isArray(m.tools) && m.tools.length > 0) {
+          const chips = m.tools
+            .map((tId) => {
+              const t = getToolById(tId);
+              if (!t) return "";
+              return `<button type="button" class="link-chip" data-open-tool="${escapeHtml(t.id)}">${escapeHtml(t.name)}</button>`;
+            })
+            .filter(Boolean)
+            .join("");
+          if (chips) {
+            toolsHtml = `<div class="cross-links"><span class="cross-links-label">Outils associés :</span>${chips}</div>`;
+          }
+        }
 
         return `
-          <article class="module-card ${done ? "completed" : ""}">
+          <article class="module-card ${done ? "completed" : ""}" id="module-${escapeHtml(m.id)}">
             <div class="module-header">
               <div class="module-title-wrap">
-                <span class="module-code">${m.code}</span>
-                <strong>${m.title}</strong>
+                <span class="module-code">${escapeHtml(m.code)}</span>
+                <strong>${escapeHtml(m.title)}</strong>
               </div>
-              <button class="btn btn-sm ${done ? "btn-success" : "btn-secondary"}" data-toggle-module="${m.id}">
+              <button class="btn btn-sm ${done ? "btn-success" : "btn-secondary"}" data-toggle-module="${escapeHtml(m.id)}">
                 ${done ? "Validé" : "Marquer comme lu"}
               </button>
             </div>
@@ -434,6 +783,7 @@
               ${tableHtml}
               ${bullets}
               ${callout}
+              ${toolsHtml}
             </div>
           </article>
         `;
@@ -459,8 +809,8 @@
             }
             return `
               <label class="${cls}">
-                <input type="radio" name="${q.id}" value="${oIdx}" ${selected === oIdx ? "checked" : ""} ${submitted ? "disabled" : ""}>
-                <span>${opt}</span>
+                <input type="radio" name="${escapeHtml(q.id)}" value="${oIdx}" ${selected === oIdx ? "checked" : ""} ${submitted ? "disabled" : ""}>
+                <span>${escapeHtml(opt)}</span>
               </label>
             `;
           })
@@ -471,15 +821,15 @@
           const isOk = selected === q.answer;
           feedback = `
             <div class="quiz-feedback ${isOk ? "correct" : "wrong"}">
-              <strong>${isOk ? "Bonne réponse." : "Réponse attendue : " + q.options[q.answer]}</strong><br>
-              ${q.explanation}
+              <strong>${isOk ? "Bonne réponse." : "Réponse attendue : " + escapeHtml(q.options[q.answer])}</strong><br>
+              ${escapeHtml(q.explanation)}
             </div>
           `;
         }
 
         return `
           <div class="quiz-question">
-            <div class="quiz-q-title">Question ${idx + 1}. ${q.question}</div>
+            <div class="quiz-q-title">Question ${idx + 1}/${course.quiz.length}. ${escapeHtml(q.question)}</div>
             <div class="quiz-options">${optsHtml}</div>
             ${feedback}
           </div>
@@ -494,14 +844,15 @@
         <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
             <strong>Score obtenu : ${st.quizCorrect}/${st.totalQuestions} (${st.quizPct}%)</strong>
-            <div class="card-meta">${st.quizPct >= 80 ? "Seuil de maîtrise atteint." : "Relisez les explications puis retentez le QCM."}</div>
+            <div class="card-meta">${st.quizPassed ? "Seuil de validation (≥ 80 %) atteint." : "Score inférieur au seuil de 80 % : relisez les explications puis retentez le QCM."}</div>
           </div>
           <button class="btn btn-secondary" id="btn-retry-quiz">Refaire le QCM</button>
         </div>
       `;
     } else {
       footer = `
-        <div style="display:flex; justify-content:flex-end;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <span class="card-meta">Seuil de validation : ${PASS_THRESHOLD} % minimum (${Math.ceil((course.quiz.length * PASS_THRESHOLD) / 100)}/${course.quiz.length}).</span>
           <button class="btn btn-primary" id="btn-submit-quiz">Valider mes réponses</button>
         </div>
       `;
@@ -515,7 +866,7 @@
     const ans = state.caseAnswers[course.id] || {};
     const submitted = Boolean(state.caseSubmitted[course.id]);
 
-    let body = `<div class="card"><div class="card-title">${cs.title}</div><p style="margin-top:8px; font-size:0.92rem; color:var(--text-muted);">${cs.intro}</p></div>`;
+    let body = `<div class="card"><div class="card-title">${escapeHtml(cs.title)}</div><p style="margin-top:8px; font-size:0.92rem; color:var(--text-muted);">${escapeHtml(cs.intro)}</p></div>`;
 
     if (cs.type === "role_matrix") {
       body += cs.scenarios
@@ -523,18 +874,19 @@
           const chosen = ans[s.id];
           const pills = cs.roles
             .map(
-              (r) => `<button type="button" class="choice-pill ${chosen === r ? "selected" : ""}" data-case-key="${s.id}" data-case-val="${r}" ${submitted ? "disabled" : ""}>${r}</button>`
+              (r) =>
+                `<button type="button" class="choice-pill ${chosen === r ? "selected" : ""}" data-case-key="${escapeHtml(s.id)}" data-case-val="${escapeHtml(r)}" ${submitted ? "disabled" : ""}>${escapeHtml(r)}</button>`
             )
             .join("");
           let fb = "";
           if (submitted) {
             const ok = chosen === s.expected;
-            fb = `<div class="quiz-feedback ${ok ? "correct" : "wrong"}"><strong>${ok ? "Arbitrage correct (" + s.expected + ")." : "Rôle attendu : " + s.expected + "."}</strong> ${s.rationale}</div>`;
+            fb = `<div class="quiz-feedback ${ok ? "correct" : "wrong"}"><strong>${ok ? "Arbitrage correct (" + escapeHtml(s.expected) + ")." : "Rôle attendu : " + escapeHtml(s.expected) + "."}</strong> ${escapeHtml(s.rationale)}</div>`;
           }
           return `
             <div class="case-scenario">
               <strong>Scénario ${idx + 1}</strong>
-              <p style="margin-top:6px; font-size:0.92rem;">${s.text}</p>
+              <p style="margin-top:6px; font-size:0.92rem;">${escapeHtml(s.text)}</p>
               <div class="case-choices">${pills}</div>
               ${fb}
             </div>
@@ -554,8 +906,8 @@
               }
               return `
                 <label class="${cls}">
-                  <input type="radio" name="case_${st.id}" value="${idx}" ${chosen === idx ? "checked" : ""} ${submitted ? "disabled" : ""}>
-                  <span>${opt}</span>
+                  <input type="radio" name="case_${escapeHtml(st.id)}" value="${idx}" ${chosen === idx ? "checked" : ""} ${submitted ? "disabled" : ""}>
+                  <span>${escapeHtml(opt)}</span>
                 </label>
               `;
             })
@@ -563,11 +915,11 @@
           let fb = "";
           if (submitted) {
             const ok = chosen === st.expected;
-            fb = `<div class="quiz-feedback ${ok ? "correct" : "wrong"}"><strong>${ok ? "Analyse correcte." : "Arbitrage attendu :"}</strong> ${st.explanation}</div>`;
+            fb = `<div class="quiz-feedback ${ok ? "correct" : "wrong"}"><strong>${ok ? "Analyse correcte." : "Arbitrage attendu :"}</strong> ${escapeHtml(st.explanation)}</div>`;
           }
           return `
             <div class="case-scenario">
-              <div class="quiz-q-title">${st.prompt}</div>
+              <div class="quiz-q-title">${escapeHtml(st.prompt)}</div>
               <div class="quiz-options">${opts}</div>
               ${fb}
             </div>
@@ -587,8 +939,8 @@
               }
               return `
                 <label class="${cls}">
-                  <input type="radio" name="case_${act.id}" value="${idx}" ${chosen === idx ? "checked" : ""} ${submitted ? "disabled" : ""}>
-                  <span>${opt}</span>
+                  <input type="radio" name="case_${escapeHtml(act.id)}" value="${idx}" ${chosen === idx ? "checked" : ""} ${submitted ? "disabled" : ""}>
+                  <span>${escapeHtml(opt)}</span>
                 </label>
               `;
             })
@@ -596,12 +948,12 @@
           let fb = "";
           if (submitted) {
             const ok = chosen === act.expected;
-            fb = `<div class="quiz-feedback ${ok ? "correct" : "wrong"}"><strong>${ok ? "Décision solide." : "Arbitrage FDE attendu :"}</strong> ${act.explanation}</div>`;
+            fb = `<div class="quiz-feedback ${ok ? "correct" : "wrong"}"><strong>${ok ? "Décision solide." : "Arbitrage FDE attendu :"}</strong> ${escapeHtml(act.explanation)}</div>`;
           }
           return `
             <div class="case-scenario">
-              <span class="badge badge-accent" style="margin-bottom:8px;">${act.day}</span>
-              <p style="font-size:0.93rem; margin-bottom:12px;">${act.situation}</p>
+              <span class="badge badge-accent" style="margin-bottom:8px;">${escapeHtml(act.day)}</span>
+              <p style="font-size:0.93rem; margin-bottom:12px;">${escapeHtml(act.situation)}</p>
               <div class="quiz-options">${opts}</div>
               ${fb}
             </div>
@@ -612,18 +964,20 @@
 
     if (submitted) {
       const sc = getCaseScore(course);
+      const passed = sc.pct >= PASS_THRESHOLD;
       body += `
         <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
-            <strong>Bilan du cas pratique : ${sc.ok}/${sc.total} arbitrages alignés</strong>
-            <div class="card-meta">Ce cas pratique est comptabilisé dans votre progression.</div>
+            <strong>Bilan du cas pratique : ${sc.ok}/${sc.total} arbitrages alignés (${sc.pct}%)</strong>
+            <div class="card-meta">${passed ? "Seuil de validation (≥ 80 %) atteint." : "Score inférieur au seuil de 80 % : relisez les arbitrages puis recommencez."}</div>
           </div>
           <button class="btn btn-secondary" id="btn-retry-case">Recommencer le cas pratique</button>
         </div>
       `;
     } else {
       body += `
-        <div style="display:flex; justify-content:flex-end;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <span class="card-meta">Seuil de validation : ${PASS_THRESHOLD} % minimum.</span>
           <button class="btn btn-primary" id="btn-submit-case">Valider mes arbitrages</button>
         </div>
       `;
@@ -636,6 +990,8 @@
     document.querySelectorAll("[data-subtab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         currentSubtab[course.id] = btn.dataset.subtab;
+        const targetHash = buildHash(course.id);
+        if (window.location.hash !== targetHash) window.location.hash = targetHash;
         render();
       });
     });
@@ -649,7 +1005,14 @@
       });
     });
 
-    // Quiz bindings
+    document.querySelectorAll("[data-open-tool]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toolCategory = "Toutes";
+        toolSearch = "";
+        switchView("tools", { toolId: btn.dataset.openTool });
+      });
+    });
+
     course.quiz.forEach((q) => {
       document.querySelectorAll(`input[name="${q.id}"]`).forEach((input) => {
         input.addEventListener("change", (e) => {
@@ -684,7 +1047,6 @@
       });
     }
 
-    // Case study bindings
     document.querySelectorAll("[data-case-key]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (!state.caseAnswers[course.id]) state.caseAnswers[course.id] = {};
@@ -720,14 +1082,7 @@
     if (btnSubmitCase) {
       btnSubmitCase.addEventListener("click", () => {
         const ans = state.caseAnswers[course.id] || {};
-        const needed =
-          course.caseStudy.type === "role_matrix"
-            ? course.caseStudy.scenarios.length
-            : course.caseStudy.type === "causal_audit"
-              ? course.caseStudy.steps.length
-              : course.caseStudy.acts.length;
-
-        if (Object.keys(ans).length < needed) {
+        if (Object.keys(ans).length < getCaseTotal(course)) {
           showToast("Complétez tous les arbitrages avant de valider.");
           return;
         }
@@ -748,13 +1103,15 @@
     }
   }
 
-  // ---- Tools View ----
-  function renderToolsView() {
+  // ---- Tools View (Partial Grid Update on Search) ----
+  function getFilteredTools() {
     const tools = window.FDE_DATA.tools;
-    const categories = ["Toutes", ...new Set(tools.map((t) => t.category))];
+    if (focusedToolId) {
+      const exact = tools.find((t) => t.id === focusedToolId);
+      if (exact) return [exact];
+    }
     const q = toolSearch.trim().toLowerCase();
-
-    const filtered = tools.filter((t) => {
+    return tools.filter((t) => {
       const matchCat = toolCategory === "Toutes" || t.category === toolCategory;
       const matchText =
         !q ||
@@ -764,82 +1121,571 @@
         t.pitfall.toLowerCase().includes(q);
       return matchCat && matchText;
     });
+  }
 
-    const catPills = categories
-      .map(
-        (cat) =>
-          `<button class="filter-pill ${toolCategory === cat ? "active" : ""}" data-cat="${cat}">${cat}</button>`
-      )
-      .join("");
-
-    const cards = filtered
+  function renderToolsGridHtml(filtered) {
+    if (filtered.length === 0) {
+      return '<div class="card">Aucun outil ne correspond à votre filtre.</div>';
+    }
+    return filtered
       .map((t) => {
         const st = state.toolStatus[t.id] || "todo";
+        const modRefs = getModulesUsingTool(t.id);
+        const refsHtml = modRefs.length
+          ? `<div class="cross-links"><span class="cross-links-label">Vu dans :</span>${modRefs
+              .map(
+                (r) =>
+                  `<button type="button" class="link-chip" data-open-module-course="${escapeHtml(r.courseId)}" data-open-module-id="${escapeHtml(r.moduleId)}">${escapeHtml(r.code)}</button>`
+              )
+              .join("")}</div>`
+          : "";
+
         return `
-          <div class="tool-card">
+          <div class="tool-card ${focusedToolId === t.id ? "highlighted" : ""}">
             <div class="tool-card-top">
-              <div class="tool-name">${t.name}</div>
-              <span class="badge badge-neutral">${t.category}</span>
+              <div class="tool-name">${escapeHtml(t.name)}</div>
+              <span class="badge badge-neutral">${escapeHtml(t.category)}</span>
             </div>
-            <div class="tool-desc">${t.role}</div>
+            <div class="tool-desc">${escapeHtml(t.role)}</div>
             <div class="tool-meta">
-              <strong>Quand l'utiliser :</strong> ${t.when}<br>
-              <strong>Piège à éviter :</strong> ${t.pitfall}
+              <strong>Quand l'utiliser :</strong> ${escapeHtml(t.when)}<br>
+              <strong>Piège à éviter :</strong> ${escapeHtml(t.pitfall)}
             </div>
             <div class="tool-status-group">
-              <button class="status-btn ${st === "todo" ? "active-todo" : ""}" data-tool="${t.id}" data-status="todo">À découvrir</button>
-              <button class="status-btn ${st === "learning" ? "active-learning" : ""}" data-tool="${t.id}" data-status="learning">En cours</button>
-              <button class="status-btn ${st === "mastered" ? "active-mastered" : ""}" data-tool="${t.id}" data-status="mastered">Maîtrisé</button>
+              <button class="status-btn ${st === "todo" ? "active-todo" : ""}" data-tool="${escapeHtml(t.id)}" data-status="todo">À découvrir</button>
+              <button class="status-btn ${st === "learning" ? "active-learning" : ""}" data-tool="${escapeHtml(t.id)}" data-status="learning">En cours</button>
+              <button class="status-btn ${st === "mastered" ? "active-mastered" : ""}" data-tool="${escapeHtml(t.id)}" data-status="mastered">Maîtrisé</button>
             </div>
+            ${refsHtml}
           </div>
         `;
       })
       .join("");
+  }
+
+  function renderToolsView() {
+    const tools = window.FDE_DATA.tools;
+    const categories = ["Toutes", ...new Set(tools.map((t) => t.category))];
+    const filtered = getFilteredTools();
+
+    const catPills = categories
+      .map(
+        (cat) =>
+          `<button class="filter-pill ${!focusedToolId && toolCategory === cat ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+      )
+      .join("");
+
+    const focusBanner = focusedToolId
+      ? `<div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 16px;">
+          <span style="font-size:0.88rem;">Filtre actif depuis un module : outil ciblé.</span>
+          <button class="btn btn-secondary btn-sm" id="btn-clear-tool-focus">Afficher les ${tools.length} outils</button>
+        </div>`
+      : "";
 
     return `
+      ${focusBanner}
       <div class="tools-controls">
-        <input type="search" id="tool-search-input" class="search-input" placeholder="Rechercher un outil, un usage ou un piège (ex. SSO, eval, DuckDB)..." value="${toolSearch.replace(/"/g, "&quot;")}">
+        <input type="search" id="tool-search-input" class="search-input" placeholder="Rechercher un outil, un usage ou un piège (ex. SSO, eval, DuckDB)..." value="${escapeHtml(toolSearch)}">
       </div>
       <div class="category-pills">${catPills}</div>
-      <div class="card-meta" style="margin-bottom:14px;">${filtered.length} outil(s) affiché(s) sur ${tools.length}</div>
-      <div class="tools-grid">
-        ${cards || '<div class="card">Aucun outil ne correspond à votre filtre.</div>'}
+      <div id="tools-results-meta" class="card-meta" style="margin-bottom:14px;">${filtered.length} outil(s) affiché(s) sur ${tools.length}</div>
+      <div id="tools-grid" class="tools-grid">
+        ${renderToolsGridHtml(filtered)}
       </div>
     `;
+  }
+
+  function bindToolsGridEvents() {
+    document.querySelectorAll("[data-tool]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.toolStatus[btn.dataset.tool] = btn.dataset.status;
+        saveState();
+        updateToolsGridOnly();
+      });
+    });
+
+    document.querySelectorAll("[data-open-module-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchView(btn.dataset.openModuleCourse, {
+          subtab: "theory",
+          moduleId: btn.dataset.openModuleId
+        });
+      });
+    });
+  }
+
+  function updateToolsGridOnly() {
+    const filtered = getFilteredTools();
+    const metaEl = document.getElementById("tools-results-meta");
+    const gridEl = document.getElementById("tools-grid");
+    if (metaEl) metaEl.textContent = `${filtered.length} outil(s) affiché(s) sur ${window.FDE_DATA.tools.length}`;
+    if (gridEl) {
+      gridEl.innerHTML = renderToolsGridHtml(filtered);
+      bindToolsGridEvents();
+    }
   }
 
   function bindToolsEvents() {
     const searchInput = document.getElementById("tool-search-input");
     if (searchInput) {
       searchInput.addEventListener("input", (e) => {
+        focusedToolId = null;
         toolSearch = e.target.value;
-        render();
-        const ref = document.getElementById("tool-search-input");
-        if (ref) {
-          ref.focus();
-          ref.setSelectionRange(ref.value.length, ref.value.length);
-        }
+        updateToolsGridOnly();
+      });
+    }
+
+    const clearFocusBtn = document.getElementById("btn-clear-tool-focus");
+    if (clearFocusBtn) {
+      clearFocusBtn.addEventListener("click", () => {
+        switchView("tools");
       });
     }
 
     document.querySelectorAll("[data-cat]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        focusedToolId = null;
         toolCategory = btn.dataset.cat;
+        const targetHash = buildHash("tools");
+        if (window.location.hash !== targetHash) window.location.hash = targetHash;
         render();
       });
     });
 
-    document.querySelectorAll("[data-tool]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.toolStatus[btn.dataset.tool] = btn.dataset.status;
+    bindToolsGridEvents();
+  }
+
+  // ---- Workshop View (Atelier Cadrage FDE 7 étapes) ----
+  function computeWorkshopGuardrails(w) {
+    const alerts = [];
+    const hasDesign = Boolean(w.designArch.trim() || w.designFailure.trim());
+    const hasSuccess = Boolean(w.successMetric.trim() && w.successBaseline.trim());
+    if (hasDesign && !hasSuccess) {
+      alerts.push({
+        level: "danger",
+        text: "Garde-fou FDE : vous rédigez un design (étape 5) alors que la métrique opérationnelle et la baseline (étape 2) ne sont pas encore posées."
+      });
+    }
+    const hasProd = Boolean(w.prodMilestones.trim() || w.prodRisks.trim());
+    if (hasProd && !w.designRollback.trim()) {
+      alerts.push({
+        level: "warning",
+        text: "Sûreté opérationnelle : la mise en prod (étape 6) est planifiée sans stratégie de rollback / kill switch (étape 5)."
+      });
+    }
+    if (w.wedgeIn.trim() && !w.wedgeOut.trim()) {
+      alerts.push({
+        level: "warning",
+        text: "Wedge incomplet : nommez explicitement ce qui est DEHORS du périmètre initial pour éviter la dérive."
+      });
+    }
+    if (w.wedgeIn.trim() && !w.platformCore.trim() && !w.platformCustom.trim()) {
+      alerts.push({
+        level: "warning",
+        text: "Retour plateforme manquant (étape 7) : précisez ce qui revient dans le produit core vs ce qui reste custom et son coût."
+      });
+    }
+    if (alerts.length === 0 && hasSuccess && w.wedgeIn.trim() && w.designRollback.trim()) {
+      alerts.push({
+        level: "ok",
+        text: "Garde-fous respectés : métrique, baseline, périmètre wedge et rollback sont renseignés."
+      });
+    }
+    return alerts;
+  }
+
+  function renderWorkshopGuardrailsHtml() {
+    const alerts = computeWorkshopGuardrails(state.workshop);
+    if (alerts.length === 0) return "";
+    return `<div class="guardrail-list">${alerts
+      .map((a) => `<div class="guardrail-alert ${a.level}">${escapeHtml(a.text)}</div>`)
+      .join("")}</div>`;
+  }
+
+  function renderWorkshopClaimsHtml() {
+    const claims = state.workshop.claims || [];
+    if (claims.length === 0) {
+      return '<div class="card-meta" style="margin-top:8px;">Aucun élément enregistré. Distinguez explicitement faits observés, hypothèses et inconnus bloquants.</div>';
+    }
+    const labels = { fait: "Fait", hypothese: "Hypothèse", inconnu: "Inconnu" };
+    return `<div class="claim-list">${claims
+      .map(
+        (c, idx) => `
+        <div class="claim-item">
+          <div>
+            <span class="claim-tag ${escapeHtml(c.type)}">${labels[c.type] || escapeHtml(c.type)}</span>
+            <strong>${escapeHtml(c.text)}</strong>
+            ${c.invalidation ? `<div class="card-meta" style="margin-top:3px;">Critère d'invalidation / vérification : ${escapeHtml(c.invalidation)}</div>` : ""}
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-del-claim="${idx}">Retirer</button>
+        </div>
+      `
+      )
+      .join("")}</div>`;
+  }
+
+  function renderWorkshopView() {
+    const w = state.workshop;
+    return `
+      <div class="workshop-toolbar">
+        <div class="card-meta">Méthode en 7 étapes issue de la posture FDE sénior. Sauvegarde automatique locale.</div>
+        <div class="workshop-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ws-example">Charger un exemple terrain</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-ws-copy-md">Copier en Markdown</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ws-download-md">Télécharger .md</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btn-ws-clear">Vider</button>
+        </div>
+      </div>
+
+      <div id="workshop-guardrails">${renderWorkshopGuardrailsHtml()}</div>
+
+      <section class="workshop-section">
+        <div class="field-group">
+          <label for="ws-projectName">Nom du déploiement / compte</label>
+          <input id="ws-projectName" class="field-input" data-ws-field="projectName" placeholder="Ex. Validation de factures fournisseurs — Filiale Est" value="${escapeHtml(w.projectName)}">
+        </div>
+      </section>
+
+      <div class="workshop-grid">
+        <section class="workshop-section">
+          <div class="workshop-section-header">
+            <span class="workshop-step-num">1</span>
+            <strong>Contexte</strong>
+          </div>
+          <div class="field-group">
+            <label for="ws-contextOperator">Opérateur &amp; système de record</label>
+            <textarea id="ws-contextOperator" class="field-textarea" data-ws-field="contextOperator" placeholder="Qui agit réellement, volume, quel système fait foi ?">${escapeHtml(w.contextOperator)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-contextWorkflow">Workflow actuel observé</label>
+            <textarea id="ws-contextWorkflow" class="field-textarea" data-ws-field="contextWorkflow" placeholder="Étapes réelles, Excel parallèles, coût d'une erreur...">${escapeHtml(w.contextWorkflow)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-contextConstraints">Contraintes (sécu, légal, dispo, délai)</label>
+            <textarea id="ws-contextConstraints" class="field-textarea" data-ws-field="contextConstraints" placeholder="PII, ZDR, SSO, résidence des données, échéance...">${escapeHtml(w.contextConstraints)}</textarea>
+          </div>
+        </section>
+
+        <section class="workshop-section">
+          <div class="workshop-section-header">
+            <span class="workshop-step-num">2</span>
+            <strong>Succès &amp; Baseline</strong>
+          </div>
+          <div class="field-group">
+            <label for="ws-successMetric">Métrique opérationnelle</label>
+            <input id="ws-successMetric" class="field-input" data-ws-field="successMetric" placeholder="Temps économisé, taux d'erreur métier, adoption..." value="${escapeHtml(w.successMetric)}">
+          </div>
+          <div class="field-group">
+            <label for="ws-successBaseline">Baseline mesurée</label>
+            <input id="ws-successBaseline" class="field-input" data-ws-field="successBaseline" placeholder="Chiffre observé avant déploiement" value="${escapeHtml(w.successBaseline)}">
+          </div>
+          <div class="field-group">
+            <label for="ws-successThreshold">Seuil « assez bon pour déployer »</label>
+            <textarea id="ws-successThreshold" class="field-textarea" data-ws-field="successThreshold" placeholder="Cible chiffrée sur cohorte pilote">${escapeHtml(w.successThreshold)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-successFail">Condition d'échec / arrêt</label>
+            <input id="ws-successFail" class="field-input" data-ws-field="successFail" placeholder="À quel seuil on coupe ou on recadre ?" value="${escapeHtml(w.successFail)}">
+          </div>
+        </section>
+
+        <section class="workshop-section">
+          <div class="workshop-section-header">
+            <span class="workshop-step-num">3</span>
+            <strong>Wedge (Dedans / Dehors)</strong>
+          </div>
+          <div class="field-group">
+            <label for="ws-wedgeIn">DEDANS (une seule boucle de valeur en 2–4 sem.)</label>
+            <textarea id="ws-wedgeIn" class="field-textarea" data-ws-field="wedgeIn" placeholder="Entrée réelle -> action/décision -> mesure -> itération">${escapeHtml(w.wedgeIn)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-wedgeOut">DEHORS (explicitement écarté de la V1)</label>
+            <textarea id="ws-wedgeOut" class="field-textarea" data-ws-field="wedgeOut" placeholder="Autres filiales, écritures irréversibles, features Phase 2...">${escapeHtml(w.wedgeOut)}</textarea>
+          </div>
+        </section>
+
+        <section class="workshop-section">
+          <div class="workshop-section-header">
+            <span class="workshop-step-num">4</span>
+            <strong>Intégration en milieu réel</strong>
+          </div>
+          <div class="field-group">
+            <label for="ws-integrationSources">Sources, qualité des données &amp; schémas</label>
+            <textarea id="ws-integrationSources" class="field-textarea" data-ws-field="integrationSources" placeholder="APIs, exports, doublons, valeurs nulles, fraîcheur...">${escapeHtml(w.integrationSources)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-integrationAccess">Identité, droits (SSO/RBAC) &amp; effets de bord</label>
+            <textarea id="ws-integrationAccess" class="field-textarea" data-ws-field="integrationAccess" placeholder="OIDC/SAML, cloisonnement tenant, masquage PII...">${escapeHtml(w.integrationAccess)}</textarea>
+          </div>
+        </section>
+
+        <section class="workshop-section">
+          <div class="workshop-section-header">
+            <span class="workshop-step-num">5</span>
+            <strong>Design déployable</strong>
+          </div>
+          <div class="field-group">
+            <label for="ws-designArch">Architecture minimale &amp; trade-offs</label>
+            <textarea id="ws-designArch" class="field-textarea" data-ws-field="designArch" placeholder="Batch vs stream, idempotence, eval avant prompt...">${escapeHtml(w.designArch)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-designFailure">Défaillances, quarantaine &amp; observabilité</label>
+            <textarea id="ws-designFailure" class="field-textarea" data-ws-field="designFailure" placeholder="Ce qui casse, comment l'opérateur le voit, logs/métriques">${escapeHtml(w.designFailure)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-designRollback">Rollback &amp; Kill switch</label>
+            <textarea id="ws-designRollback" class="field-textarea" data-ws-field="designRollback" placeholder="Comment couper en < 1 min et revenir au mode manuel">${escapeHtml(w.designRollback)}</textarea>
+          </div>
+        </section>
+
+        <section class="workshop-section">
+          <div class="workshop-section-header">
+            <span class="workshop-step-num">6</span>
+            <strong>Mise en prod &amp; Risques</strong>
+          </div>
+          <div class="field-group">
+            <label for="ws-prodMilestones">Jalons datés</label>
+            <textarea id="ws-prodMilestones" class="field-textarea" data-ws-field="prodMilestones" placeholder="S1 / S2 / S3 : livrables vérifiables">${escapeHtml(w.prodMilestones)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-prodRisks">Risques &amp; propriétaire unique par risque</label>
+            <textarea id="ws-prodRisks" class="field-textarea" data-ws-field="prodRisks" placeholder="Risque — Owner — Échéance">${escapeHtml(w.prodRisks)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-prodApprovers">Qui doit dire oui (Go / No-Go)</label>
+            <input id="ws-prodApprovers" class="field-input" data-ws-field="prodApprovers" placeholder="RSSI, Lead Engineering client, Sponsor métier..." value="${escapeHtml(w.prodApprovers)}">
+          </div>
+        </section>
+      </div>
+
+      <section class="workshop-section">
+        <div class="workshop-section-header">
+          <span class="workshop-step-num">7</span>
+          <strong>Retour plateforme vs dette custom assumée</strong>
+        </div>
+        <div class="workshop-grid">
+          <div class="field-group">
+            <label for="ws-platformCore">Ce qui revient dans le produit core (et preuve de récurrence)</label>
+            <textarea id="ws-platformCore" class="field-textarea" data-ws-field="platformCore" placeholder="Briques généralisables, nombre de comptes touchés, jours FDE économisés...">${escapeHtml(w.platformCore)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-platformCustom">Ce qui reste custom (pourquoi, coût, plan de passation)</label>
+            <textarea id="ws-platformCustom" class="field-textarea" data-ws-field="platformCustom" placeholder="Mapping spécifique, coût annuel estimé, propriétaire après passation...">${escapeHtml(w.platformCustom)}</textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="workshop-section">
+        <div class="workshop-section-header">
+          <span class="workshop-step-num">?</span>
+          <strong>Registre Fait / Hypothèse / Inconnu</strong>
+        </div>
+        <div class="claim-row">
+          <select id="ws-claim-type" class="field-select" aria-label="Type d'affirmation">
+            <option value="fait">Fait</option>
+            <option value="hypothese">Hypothèse</option>
+            <option value="inconnu">Inconnu</option>
+          </select>
+          <input id="ws-claim-text" class="field-input" placeholder="Énoncé concret...">
+          <input id="ws-claim-inv" class="field-input" placeholder="Ce qui l'invaliderait / date de vérification">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ws-add-claim">Ajouter</button>
+        </div>
+        <div id="ws-claims-container">${renderWorkshopClaimsHtml()}</div>
+      </section>
+
+      <section class="workshop-section">
+        <div class="workshop-section-header">
+          <span class="workshop-step-num">4</span>
+          <strong>Traduire sans diluer — 4 synthèses parties prenantes</strong>
+        </div>
+        <div class="workshop-grid">
+          <div class="field-group">
+            <label for="ws-stakeholderOperator">Opérateur (ce qui change dans la journée, rollback manuel)</label>
+            <textarea id="ws-stakeholderOperator" class="field-textarea" data-ws-field="stakeholderOperator" placeholder="Concret, sans jargon architecture...">${escapeHtml(w.stakeholderOperator)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-stakeholderEng">Engineering client (contrats d'interface, ownership, runbooks)</label>
+            <textarea id="ws-stakeholderEng" class="field-textarea" data-ws-field="stakeholderEng" placeholder="Schémas, SLO, alertes, ce qui est attendu d'eux...">${escapeHtml(w.stakeholderEng)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-stakeholderSecurity">Security / Legal (données touchées, rétention, blast radius)</label>
+            <textarea id="ws-stakeholderSecurity" class="field-textarea" data-ws-field="stakeholderSecurity" placeholder="PII, ZDR, sous-traitants, RBAC, journal d'audit...">${escapeHtml(w.stakeholderSecurity)}</textarea>
+          </div>
+          <div class="field-group">
+            <label for="ws-stakeholderExec">Exec (résultat, délai, risque résiduel, décision demandée — sans architecture)</label>
+            <textarea id="ws-stakeholderExec" class="field-textarea" data-ws-field="stakeholderExec" placeholder="4 lignes max, décision attendue claire...">${escapeHtml(w.stakeholderExec)}</textarea>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function buildWorkshopMarkdown() {
+    const w = state.workshop;
+    const val = (s) => (s && s.trim() ? s.trim() : "_À compléter_");
+    const claimsMd = (w.claims || []).length
+      ? w.claims
+          .map((c) => `- **[${c.type.toUpperCase()}]** ${c.text}${c.invalidation ? ` _(Vérification / invalidation : ${c.invalidation})_` : ""}`)
+          .join("\n")
+      : "_Aucun élément enregistré._";
+
+    return [
+      `# Cadrage FDE — ${val(w.projectName)}`,
+      "",
+      "## 1. Contexte",
+      `- **Opérateur & système de record :** ${val(w.contextOperator)}`,
+      `- **Workflow actuel :** ${val(w.contextWorkflow)}`,
+      `- **Contraintes (sécu, légal, dispo, délai) :** ${val(w.contextConstraints)}`,
+      "",
+      "## 2. Succès & Baseline",
+      `- **Métrique opérationnelle :** ${val(w.successMetric)}`,
+      `- **Baseline mesurée :** ${val(w.successBaseline)}`,
+      `- **Seuil « assez bon pour déployer » :** ${val(w.successThreshold)}`,
+      `- **Condition d'échec / arrêt :** ${val(w.successFail)}`,
+      "",
+      "## 3. Wedge",
+      `- **DEDANS :** ${val(w.wedgeIn)}`,
+      `- **DEHORS :** ${val(w.wedgeOut)}`,
+      "",
+      "## 4. Intégration",
+      `- **Sources & qualité :** ${val(w.integrationSources)}`,
+      `- **Identité, droits & effets de bord :** ${val(w.integrationAccess)}`,
+      "",
+      "## 5. Design déployable",
+      `- **Architecture minimale & trade-offs :** ${val(w.designArch)}`,
+      `- **Défaillances, quarantaine & observabilité :** ${val(w.designFailure)}`,
+      `- **Rollback & kill switch :** ${val(w.designRollback)}`,
+      "",
+      "## 6. Mise en prod & Risques",
+      `- **Jalons datés :** ${val(w.prodMilestones)}`,
+      `- **Risques & propriétaires :** ${val(w.prodRisks)}`,
+      `- **Approbations (Go / No-Go) :** ${val(w.prodApprovers)}`,
+      "",
+      "## 7. Retour plateforme vs custom",
+      `- **Produit core :** ${val(w.platformCore)}`,
+      `- **Custom assumé & coût :** ${val(w.platformCustom)}`,
+      "",
+      "## Registre Fait / Hypothèse / Inconnu",
+      claimsMd,
+      "",
+      "## Traduction Parties Prenantes",
+      `- **Opérateur :** ${val(w.stakeholderOperator)}`,
+      `- **Engineering client :** ${val(w.stakeholderEng)}`,
+      `- **Security / Legal :** ${val(w.stakeholderSecurity)}`,
+      `- **Exec :** ${val(w.stakeholderExec)}`,
+      ""
+    ].join("\n");
+  }
+
+  function bindWorkshopEvents() {
+    document.querySelectorAll("[data-ws-field]").forEach((el) => {
+      el.addEventListener("input", () => {
+        state.workshop[el.dataset.wsField] = el.value;
         saveState();
-        render();
+        const guardrailsEl = document.getElementById("workshop-guardrails");
+        if (guardrailsEl) guardrailsEl.innerHTML = renderWorkshopGuardrailsHtml();
       });
     });
+
+    const addClaimBtn = document.getElementById("btn-ws-add-claim");
+    if (addClaimBtn) {
+      addClaimBtn.addEventListener("click", () => {
+        const typeEl = document.getElementById("ws-claim-type");
+        const textEl = document.getElementById("ws-claim-text");
+        const invEl = document.getElementById("ws-claim-inv");
+        const text = (textEl.value || "").trim();
+        if (!text) {
+          showToast("Saisissez un énoncé avant d'ajouter.");
+          return;
+        }
+        state.workshop.claims.push({
+          type: typeEl.value,
+          text,
+          invalidation: (invEl.value || "").trim()
+        });
+        textEl.value = "";
+        invEl.value = "";
+        saveState();
+        const cont = document.getElementById("ws-claims-container");
+        if (cont) {
+          cont.innerHTML = renderWorkshopClaimsHtml();
+          bindClaimDeleteButtons();
+        }
+      });
+    }
+
+    function bindClaimDeleteButtons() {
+      document.querySelectorAll("[data-del-claim]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.delClaim);
+          state.workshop.claims.splice(idx, 1);
+          saveState();
+          const cont = document.getElementById("ws-claims-container");
+          if (cont) {
+            cont.innerHTML = renderWorkshopClaimsHtml();
+            bindClaimDeleteButtons();
+          }
+        });
+      });
+    }
+    bindClaimDeleteButtons();
+
+    const btnExample = document.getElementById("btn-ws-example");
+    if (btnExample) {
+      btnExample.addEventListener("click", () => {
+        state.workshop = structuredClone(EXAMPLE_WORKSHOP);
+        saveState();
+        render();
+        showToast("Exemple terrain chargé.");
+      });
+    }
+
+    const btnClear = document.getElementById("btn-ws-clear");
+    if (btnClear) {
+      btnClear.addEventListener("click", () => {
+        state.workshop = structuredClone(DEFAULT_WORKSHOP);
+        saveState();
+        render();
+        showToast("Atelier vidé.");
+      });
+    }
+
+    const btnCopy = document.getElementById("btn-ws-copy-md");
+    if (btnCopy) {
+      btnCopy.addEventListener("click", () => {
+        const md = buildWorkshopMarkdown();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(md)
+            .then(() => showToast("Cadrage copié en Markdown."))
+            .catch(() => showToast("Copie impossible : utilisez Télécharger .md."));
+        } else {
+          showToast("Presse-papiers indisponible : utilisez Télécharger .md.");
+        }
+      });
+    }
+
+    const btnDownload = document.getElementById("btn-ws-download-md");
+    if (btnDownload) {
+      btnDownload.addEventListener("click", () => {
+        const md = buildWorkshopMarkdown();
+        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "cadrage-fde.md";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Fichier cadrage-fde.md téléchargé.");
+      });
+    }
   }
 
   // ---- Export / Import / Reset ----
   function exportJson() {
+    state.schemaVersion = SCHEMA_VERSION;
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -854,28 +1700,22 @@
 
   function importJson(file) {
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast("Fichier trop volumineux (max 2 Mo).");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        if (!parsed || typeof parsed !== "object") throw new Error("Format invalide");
-        state = {
-          completedModules: parsed.completedModules || {},
-          quizAnswers: parsed.quizAnswers || {},
-          quizSubmitted: parsed.quizSubmitted || {},
-          caseAnswers: {
-            f1: (parsed.caseAnswers && parsed.caseAnswers.f1) || {},
-            f2: (parsed.caseAnswers && parsed.caseAnswers.f2) || {},
-            f3: (parsed.caseAnswers && parsed.caseAnswers.f3) || {}
-          },
-          caseSubmitted: parsed.caseSubmitted || {},
-          toolStatus: parsed.toolStatus || {}
-        };
+        const validated = sanitizeState(parsed);
+        if (!validated) throw new Error("Schéma invalide");
+        state = validated;
         saveState();
         render();
-        showToast("Progression importée avec succès.");
+        showToast("Progression importée et validée.");
       } catch (e) {
-        showToast("Fichier JSON invalide.");
+        showToast("Fichier JSON invalide ou corrompu.");
       }
     };
     reader.readAsText(file);
@@ -899,20 +1739,35 @@
     });
 
     const modal = document.getElementById("reset-modal");
+    const closeModal = () => modal.classList.add("hidden");
+
     document.getElementById("btn-open-reset").addEventListener("click", () => {
       modal.classList.remove("hidden");
     });
-    document.getElementById("btn-cancel-reset").addEventListener("click", () => {
-      modal.classList.add("hidden");
+    document.getElementById("btn-cancel-reset").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
     });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+        closeModal();
+      }
+    });
+
     document.getElementById("btn-confirm-reset").addEventListener("click", () => {
       state = structuredClone(DEFAULT_STATE);
       saveState();
-      modal.classList.add("hidden");
+      closeModal();
       render();
       showToast("Progression réinitialisée.");
     });
 
+    window.addEventListener("hashchange", () => {
+      applyHashFromLocation();
+      render();
+    });
+
+    applyHashFromLocation();
     render();
   }
 

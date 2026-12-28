@@ -1,4 +1,4 @@
-# Académie FDE
+# FDE Academy
 
 [![CI](https://github.com/JeaCol/FDE/actions/workflows/ci.yml/badge.svg)](https://github.com/JeaCol/FDE/actions/workflows/ci.yml)
 [![Deploy GitHub Pages](https://github.com/JeaCol/FDE/actions/workflows/pages.yml/badge.svg)](https://github.com/JeaCol/FDE/actions/workflows/pages.yml)
@@ -7,18 +7,17 @@
 
 Application web interactive dédiée à la formation et à la montée en compétences sur le rôle de **Forward Deployed Engineer (FDE)** — construite en **HTML, CSS et JavaScript vanilla**, sans aucune dépendance externe ni étape de build.
 
-> **Démo en ligne :** [jeacol.github.io/FDE](https://jeacol.github.io/FDE/) *(une fois GitHub Pages activé sur la branche `main`)*
-
 ---
 
 ## Programme pédagogique
 
 | Parcours | Intitulé | Format indicatif | Contenu |
 | :--- | :--- | :--- | :--- |
-| **F1** | Situer le FDE dans le paysage IT | 1 journée (7 h) | 3 modules · 5 questions QCM · 1 cas pratique (frontières des rôles) |
-| **F2** | Les tâches du FDE et leurs connexions | 3 jours (21 h) | 4 modules · 5 questions QCM · 1 cas pratique (boucle couplée) |
-| **F3** | Parcours complet — De zéro à FDE sénior | 12 semaines + terrain | 6 modules · 6 questions QCM · 1 cas pratique (scénario multi-actes) |
-| **Catalogue** | Référentiel d'outils terrain | Continu | 22 outils répartis en 6 catégories avec suivi de maîtrise |
+| **F1** | Situer le FDE dans le paysage IT | 1 journée (7 h) | 3 modules · 10 QCM non-évidents · 1 cas pratique (6 scénarios de frontières) |
+| **F2** | Les tâches du FDE et leurs connexions | 3 jours (21 h) | 4 modules · 10 QCM non-évidents · 1 cas pratique (audit causal + parties prenantes) |
+| **F3** | Parcours complet — De zéro à FDE sénior | 12 semaines + terrain | 6 modules · 12 QCM non-évidents · 1 capstone (5 actes : périmètre, RSSI, incident, IA/RAG, 4 publics) |
+| **Catalogue** | Référentiel d'outils terrain | Continu | 22 outils en 6 catégories, liens croisés vers les modules et suivi de maîtrise |
+| **Atelier** | Atelier Cadrage FDE (7 étapes) | Terrain | Canevas guidé avec garde-fous, registre Fait/Hypothèse/Inconnu, 4 synthèses et export Markdown |
 
 ### Catégories du catalogue d'outils
 - **Intégration & API**

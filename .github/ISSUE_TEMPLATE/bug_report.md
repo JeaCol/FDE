@@ -1,6 +1,6 @@
 ---
 name: Signaler un bug
-about: Signaler un problème d'affichage, de comportement ou de persistance dans Académie FDE
+about: Signaler un problème d'affichage, de comportement ou de persistance dans FDE Academy
 title: "[Bug] "
 labels: bug
 assignees: ""

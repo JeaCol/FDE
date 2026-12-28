@@ -16,7 +16,7 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 ## [1.0.0] - 2026-12-28
 
 ### Ajouté
-- Application web statique **Académie FDE** (HTML + CSS + JS vanilla, zéro dépendance).
+- Application web statique **FDE Academy** (HTML + CSS + JS vanilla, zéro dépendance).
 - 3 parcours de formation complets (13 modules au total) :
   - **F1** : Situer le FDE dans le paysage IT (3 modules, 5 questions QCM, 1 cas pratique).
   - **F2** : Les tâches du FDE et leurs connexions (4 modules, 5 questions QCM, 1 cas pratique).
