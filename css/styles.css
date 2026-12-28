@@ -1176,3 +1176,48 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Rich module sections & field examples */
+.module-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.module-section h3 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.module-section p {
+  margin-bottom: 10px;
+  line-height: 1.65;
+}
+
+.module-example {
+  margin: 12px 0;
+  padding: 13px 16px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--text-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.module-example-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.module-example p {
+  margin-bottom: 0;
+  font-size: 0.89rem;
+  color: var(--text);
+  line-height: 1.58;
+}

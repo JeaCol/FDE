@@ -265,7 +265,7 @@
     return refs;
   }
 
-  // ---- Metrics Calculation (Real Score Weighting) ----
+  // ---- Metrics Calculation ----
   function getCaseTotal(course) {
     if (course.caseStudy.type === "role_matrix") return course.caseStudy.scenarios.length;
     if (course.caseStudy.type === "causal_audit") return course.caseStudy.steps.length;
@@ -315,7 +315,7 @@
     const casePct = caseScore ? caseScore.pct : null;
     const casePassed = casePct !== null && casePct >= PASS_THRESHOLD;
 
-    // Weighted progress by ACTUAL mastery: 60% modules, 20% real QCM score, 20% real Case score
+    // 60% modules, 20% QCM score, 20% case study score
     const modWeight = totalModules ? (doneModules / totalModules) * 60 : 0;
     const quizWeight = quizPct !== null ? (quizPct / 100) * 20 : 0;
     const caseWeight = casePct !== null ? (casePct / 100) * 20 : 0;
@@ -499,12 +499,12 @@
 
     if (currentView === "dashboard") {
       titleEl.textContent = "Tableau de bord";
-      subEl.textContent = "Suivi pondéré par maîtrise réelle (seuil 80 %), validation des acquis et 22 outils terrain.";
+      subEl.textContent = "Suivi de progression, validation des acquis et maîtrise des outils terrain.";
       container.innerHTML = renderDashboard();
       bindDashboardEvents();
     } else if (currentView === "tools") {
       titleEl.textContent = "Catalogue d'outils FDE";
-      subEl.textContent = "22 outils terrain classés par domaine, usage réel, pièges et liens vers les modules.";
+      subEl.textContent = "22 outils terrain classés par domaine, usage et pièges à éviter.";
       container.innerHTML = renderToolsView();
       bindToolsEvents();
     } else if (currentView === "workshop") {
@@ -576,7 +576,7 @@
     return `
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Progression pondérée</div>
+          <div class="kpi-label">Progression globale</div>
           <div class="kpi-value">${g.overallPct}%</div>
           <div class="kpi-sub">Niveau : <strong>${escapeHtml(g.maturity)}</strong></div>
         </div>
@@ -601,7 +601,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">Avancement par formation</div>
-            <div class="card-meta">Pondération par maîtrise réelle : cours (60 %), score QCM (20 %) et score cas pratique (20 %). Un clic aléatoire ne valide plus un parcours.</div>
+            <div class="card-meta">Cours (60 %), QCM (20 %) et cas pratique (20 %).</div>
           </div>
         </div>
         ${courseRowsHtml}
@@ -616,21 +616,6 @@
           <button class="btn btn-secondary btn-sm" data-goto="workshop">Ouvrir l'Atelier Cadrage</button>
         </div>
         ${blockersHtml}
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Rappel de la posture FDE</div>
-            <div class="card-meta">Deux réalités qui cadrent ce parcours</div>
-          </div>
-        </div>
-        <p style="font-size:0.92rem; margin-bottom:10px;">
-          1. <strong>Pas de fétichisme du titre</strong> : « FDE » est aussi un buzzword du moment. Ce que cette académie entraîne — cadrer un wedge, livrer dans un SI hostile, arbitrer vitesse/sûreté et remonter dans le core — s'applique quel que soit l'intitulé exact du poste.
-        </p>
-        <p style="font-size:0.92rem;">
-          2. <strong>Persistance locale</strong> : votre progression et votre Atelier Cadrage sont sauvegardés dans votre navigateur (<code>localStorage</code>). Utilisez « Exporter JSON » pour sauvegarder ou transférer votre suivi.
-        </p>
       </div>
     `;
   }
@@ -750,6 +735,25 @@
             .join("");
           tableHtml = `<div class="table-wrap"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
         }
+        const sectionsHtml = (m.sections || [])
+          .map((sec) => {
+            const sParas = (sec.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+            const sBullets = sec.bullets
+              ? `<ul>${sec.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+              : "";
+            const sExample = sec.example
+              ? `<div class="module-example"><div class="module-example-title">${escapeHtml(sec.example.title)}</div><p>${escapeHtml(sec.example.body)}</p></div>`
+              : "";
+            return `
+              <div class="module-section">
+                <h3>${escapeHtml(sec.heading)}</h3>
+                ${sParas}
+                ${sBullets}
+                ${sExample}
+              </div>
+            `;
+          })
+          .join("");
         const callout = m.callout ? `<div class="callout">${escapeHtml(m.callout)}</div>` : "";
 
         let toolsHtml = "";
@@ -781,6 +785,7 @@
             <div class="module-body">
               ${paras}
               ${tableHtml}
+              ${sectionsHtml}
               ${bullets}
               ${callout}
               ${toolsHtml}
@@ -1103,7 +1108,7 @@
     }
   }
 
-  // ---- Tools View (Partial Grid Update on Search) ----
+  // ---- Tools View ----
   function getFilteredTools() {
     const tools = window.FDE_DATA.tools;
     if (focusedToolId) {
@@ -1328,7 +1333,7 @@
     const w = state.workshop;
     return `
       <div class="workshop-toolbar">
-        <div class="card-meta">Méthode en 7 étapes issue de la posture FDE sénior. Sauvegarde automatique locale.</div>
+        <div class="card-meta">Cadrage opérationnel en 7 étapes. Sauvegarde automatique dans le navigateur.</div>
         <div class="workshop-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-ws-example">Charger un exemple terrain</button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-ws-copy-md">Copier en Markdown</button>

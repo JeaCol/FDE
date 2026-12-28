@@ -81,6 +81,12 @@ if (data) {
           assert(toolIds.has(refId), `Module ${mod.id} : référence outil inconnue (${refId}).`);
         }
       }
+      if (mod.sections !== undefined) {
+        assert(Array.isArray(mod.sections), `Module ${mod.id} : sections doit être un tableau.`);
+        for (const sec of mod.sections || []) {
+          assert(sec.heading && Array.isArray(sec.paragraphs) && sec.paragraphs.length > 0, `Module ${mod.id} : sous-section incomplète.`);
+        }
+      }
     }
 
     assert(Array.isArray(course.quiz) && course.quiz.length > 0, `Formation ${course.id} : aucun QCM.`);
