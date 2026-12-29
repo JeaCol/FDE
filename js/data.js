@@ -14,37 +14,49 @@ window.FDE_DATA = {
           "code": "F1.1",
           "title": "Pourquoi le rôle existe (et ce qui relève du buzzword)",
           "paragraphs": [
-            "Avant d'idéaliser le titre, il faut le regarder froidement : « Forward Deployed Engineer » (FDE), popularisé par Palantir puis repris en boucle par les éditeurs IA, est aussi un buzzword du moment. Ce qu'il désigne — un ingénieur logiciel expérimenté capable de livrer en production dans un système d'information client complexe — existait bien avant sous d'autres noms : Staff Implementation Engineer, Solutions Architect qui code ou Tech Lead terrain.",
-            "S'il répond malgré tout à un vrai problème structurel dans le logiciel B2B complexe, c'est parce qu'un produit générique échoue rarement par manque de fonctionnalités sur sa brochure : il échoue à l'atterrissage. Entre la signature du contrat et le premier opérateur qui utilise réellement l'outil tous les matins, il y a un fossé d'intégration, de données imparfaites, de sécurité et d'habitudes métier que ni le support ni la roadmap produit ne savent absorber seuls."
+            "Avant d'idéaliser le titre, il faut le regarder froidement : « Forward Deployed Engineer » (FDE), popularisé par Palantir dans les années 2010 puis largement repris par les éditeurs IA depuis 2023, comporte une part indéniable de buzzword. Ce qu'il désigne — un ingénieur logiciel généraliste et expérimenté capable de livrer un système utile en production dans un environnement client complexe — existait bien avant sous d'autres intitulés : Staff Implementation Engineer, Principal Solutions Architect qui code, ou Tech Lead terrain. Les entreprises qui s'imaginent qu'il suffit d'ouvrir trois postes « FDE » pour débloquer leurs ventes grands comptes confondent l'étiquette marketing et le mécanisme opérationnel.",
+            "S'il répond malgré tout à un vrai problème structurel dans le logiciel B2B complexe, c'est parce qu'un produit générique échoue rarement par manque de fonctionnalités sur sa brochure commerciale : il échoue à l'atterrissage. Entre la signature d'un contrat annuel à six ou sept chiffres et le matin où un opérateur métier abandonne réellement son fichier Excel pour travailler dans votre outil, il existe un fossé d'intégration, de données imparfaites, de contraintes de sécurité et d'habitudes de travail que ni le support client, ni l'avant-vente, ni l'équipe SWE Produit ne sont outillés pour franchir seuls."
           ],
           "sections": [
             {
-              "heading": "Le fossé d'atterrissage : là où meurent les déploiements",
+              "heading": "Anatomie du fossé d'atterrissage en entreprise",
               "paragraphs": [
-                "Dans un grand compte ou une ETI industrielle, aucune donnée n'est propre et aucun processus ne correspond exactement au diagramme officiel. Les identifiants clients sont dupliqués entre l'ERP et le CRM, le SSO impose un provisionnement par une équipe IAM débordée, et les opérateurs maintiennent un fichier Excel parallèle pour gérer les 15 % d'exceptions que le logiciel historique ne couvre pas.",
-                "Si l'éditeur envoie uniquement un Customer Success Manager ou un consultant fonctionnel, celui-ci constate les blocages mais ne peut ni inspecter les payloads API, ni écrire un connecteur idempotent, ni négocier un schéma de sécurité crédible avec le RSSI. À l'inverse, si l'éditeur renvoie chaque irritant client vers l'équipe SWE Produit, la roadmap core explose sous des cas particuliers incompatibles entre eux."
+                "Dans un grand compte industriel, bancaire ou logistique, aucun système d'information ne ressemble aux schémas propres des présentations d'architecture. Les référentiels clients sont fragmentés entre un ERP historique, un CRM rempli de doublons et trois bases départementales maintenues par des équipes qui ne se parlent plus. Les identifiants de commande changent de format selon la filiale, les droits d'accès exigent une intégration SAML ou OIDC pilotée par une équipe IAM dont le backlog dépasse six semaines, et les opérateurs maintiennent en parallèle des classeurs Excel bourrés de macros pour gérer les 15 % d'exceptions que le progiciel officiel ne couvre pas.",
+                "Face à cette réalité, les modèles classiques de livraison atteignent vite leurs limites. Si l'éditeur envoie uniquement un Customer Success Manager ou un chef de projet fonctionnel, celui-ci identifie bien les irritants mais ne peut ni inspecter un payload JSON cassé, ni écrire un connecteur idempotent avec quarantaine, ni rédiger une fiche de surface d'exposition (blast radius) crédible pour le RSSI. Chaque blocage technique repart en ticket vers le siège, où il attend trois sprints pendant que le sponsor client perd patience.",
+                "À l'inverse, si l'éditeur branche directement ses équipes SWE Produit sur chaque nouveau client, la roadmap core explose en quelques mois. Les développeurs produit sont interrompus en permanence par des demandes incompatibles entre elles, accumulent des branches conditionnelles spécifiques par client dans le cœur du logiciel, et finissent par ne plus pouvoir faire évoluer la plateforme pour l'ensemble du marché."
               ],
               "example": {
-                "title": "Exemple terrain — Pourquoi la démo ne survit pas au Jour 1",
-                "body": "En avant-vente, un outil d'aide au rapprochement de factures traite 20 PDF propres en 40 secondes. Une fois signé, le client fournit 12 000 factures réelles : 18 % sont des scans penchés, 4 % sont des doublons de relance fournisseur, et les bons de commande SAP contiennent des lignes annulées sans indicateur explicite. Sans ingénieur sur place capable de profiler les données, redécouper le périmètre et construire une quarantaine propre, le déploiement s'enlise pendant 6 mois et le contrat n'est jamais renouvelé."
+                "title": "Scénario terrain — Pourquoi une démo brillante échoue au Jour 1",
+                "body": "En avant-vente, un outil d'aide au rapprochement de factures fournisseurs traite 20 PDF propres en 40 secondes avec 99 % de précision. Le contrat est signé. Dès la première semaine d'intégration, le client fournit un export réel de 12 000 factures : 18 % sont des scans penchés de faible résolution, 4 % sont des doublons de relance envoyés sous un autre nom de fichier, les bons de commande SAP contiennent des lignes annulées sans indicateur explicite, et le RSSI interdit tout envoi de RIB vers un modèle externe sans masquage déterministe préalable. Sans ingénieur sur place capable de profiler ces données, redécouper un premier périmètre viable et sécuriser le flux, le projet s'enlise pendant six mois et se termine en non-renouvellement silencieux."
               }
             },
             {
-              "heading": "Ce qui distingue un vrai mandat FDE d'un simple renommage",
+              "heading": "Les deux mandats sans lesquels « FDE » n'est qu'un renommage",
               "paragraphs": [
-                "Créer des fiches de poste « FDE » sans changer l'organisation ne sert à rien. Le rôle n'a d'existence réelle que si deux conditions sont réunies simultanément : un ownership direct sur la mise en production du premier cas d'usage chez le client, et une autorité concrète pour rapatrier dans le produit core ce qui se répète d'un compte à l'autre.",
-                "Sans ownership production, on retombe dans l'avant-vente (on enchaîne les POC spectaculaires qui ne passent jamais le RSSI). Sans autorité de retour vers le produit, on retombe dans le modèle ESN (on facture ou on offre du développement sur mesure jusqu'à étouffer la marge de l'éditeur)."
+                "Créer un titre « Forward Deployed Engineer » sans modifier l'organisation ni les incitations ne produit aucun résultat durable. Le rôle n'a de substance réelle que lorsque deux mandats sont accordés explicitement et simultanément à l'ingénieur déployé : l'ownership direct de la mise en production du premier cas d'usage chez le client, et une autorité reconnue pour rapatrier dans le produit core ce qui doit être généralisé.",
+                "Le premier mandat — l'ownership production — distingue radicalement le FDE de l'avant-vente. Il ne s'agit pas de montrer que quelque chose pourrait fonctionner sur un échantillon nettoyé, mais de faire tourner un système fiable sur des données sales, derrière le SSO du client, avec des alertes actionnables, un mécanisme de retour arrière testé et une mesure réelle de l'adoption au bout de trente à soixante jours.",
+                "Le second mandat — le retour vers la plateforme — distingue radicalement le FDE d'un consultant en société de services (ESN). Un consultant est facturé au temps passé ; son modèle économique l'incite à rester sur place et à résoudre localement chaque particularité. Un FDE est payé par un éditeur logiciel : sa mission n'est réussie que si le déploiement du cinquième client coûte trois fois moins cher que celui du premier, parce que les briques récurrentes (connecteurs, quarantaine, gestion des droits, modèles d'évaluation) ont été absorbées dans le produit core."
               ],
               "bullets": [
-                "Problème d'abord : avant d'ouvrir un IDE ou de dessiner une architecture, comprendre qui agit au quotidien, sur quelles données, quelle décision est prise, combien coûte une erreur et qui a intérêt à ce que ça marche (ou échoue).",
-                "Le terrain prime sur l'élégance : une intégration sobre qui passe le SSO, le RBAC, la latence réseau et les données sales bat systématiquement un design théoriquement parfait mais bloqué en revue sécurité.",
-                "Double loyauté assumée : livrer un résultat opérationnel mesurable chez le client tout en protégeant la maintenabilité de la plateforme éditeur."
+                "Problème d'abord : avant d'ouvrir un IDE ou de dessiner une architecture, identifier qui agit au quotidien, sur quelles données, quelle décision est prise, combien coûte une erreur et quel est l'incentive réel de l'opérateur.",
+                "Le terrain prime sur l'élégance locale : une intégration sobre qui franchit SSO, RBAC, latence réseau et données imparfaites bat systématiquement une architecture théoriquement élégante mais bloquée trois mois en comité sécurité.",
+                "Double loyauté assumée : résultat opérationnel mesurable chez le client et capitalisation disciplinée dans la plateforme produit.",
+                "Honnêteté calibrée : distinguer en permanence ce qui est un fait observé, une inférence, une hypothèse et un inconnu, sans jamais vendre une certitude artificielle."
               ]
             },
             {
-              "heading": "Quand ne PAS créer d'équipe FDE",
+              "heading": "L'économie réelle du modèle et les cas où il faut le refuser",
               "paragraphs": [
-                "Un modèle déployé coûte cher en ingénieurs séniors et ne passe à l'échelle que si la valeur annuelle par contrat (ACV) et la complexité d'intégration le justifient. Sur un produit SaaS self-serve vendu quelques centaines d'euros par mois, recruter des FDE est une erreur économique : il faut investir dans des SWE Produit, un onboarding sans friction et de la documentation claire, pas masquer des défauts produit par de la main-d'œuvre ingénieur."
+                "Un ingénieur déployé sénior représente un coût complet élevé et mobilise une ressource rare. Le modèle FDE n'a de sens économique que lorsque trois conditions sont réunies : une valeur annuelle par contrat (ACV) suffisante pour amortir plusieurs semaines d'ingénierie terrain, une hétérogénéité réelle des systèmes d'information clients qui rend l'intégration clé en main illusoire, et un produit encore en phase de maturation où la confrontation directe au terrain accélère la découverte des bonnes abstractions produit.",
+                "À l'inverse, déployer des FDE sur un produit SaaS self-serve vendu quelques centaines d'euros par mois à des PME est une erreur stratégique majeure. Dans ce segment, la présence d'ingénieurs dédiés par compte détruit la marge brute et, pire encore, masque les défauts d'ergonomie et d'onboarding du produit. Mieux vaut investir ces mêmes profils en SWE Produit pour rendre l'activation autonome en dix minutes que de compenser un produit immature par de la main-d'œuvre ingénieur.",
+                "De même, lorsque le produit est mûr, standardisé et dispose d'un écosystème de partenaires intégrateurs, maintenir une grosse équipe FDE sur des déploiements répétitifs n'a plus de justification : le rôle se concentre alors uniquement sur les nouveaux verticaux, les produits émergents ou les comptes à forte complexité d'intégration."
+              ]
+            },
+            {
+              "heading": "Comment évaluer si votre organisation a vraiment besoin de FDE",
+              "paragraphs": [
+                "Avant d'ouvrir des recrutements, une direction technique ou produit peut appliquer un test pragmatique en quatre questions : vos deals signés mettent-ils plus de trois mois à produire un premier usage mesurable chez les opérateurs ? Vos équipes produit sont-elles constamment interrompues par des demandes spécifiques d'intégration qui déraillent la roadmap ? Vos avant-ventes livrent-elles des POC qui finissent par tourner en production sans sécurité ni supervision ? Vos clients renouvellent-ils difficilement faute de preuve d'impact métier ?",
+                "Si vous répondez oui à au moins trois de ces questions sur des contrats à forte valeur, le besoin opérationnel existe — que vous choisissiez d'appeler ces ingénieurs FDE, Staff Implementation Engineers ou Field Engineers. Si vous répondez non, ne cédez pas à l'effet de mode : gardez votre organisation simple."
               ]
             }
           ],
@@ -56,8 +68,8 @@ window.FDE_DATA = {
           "code": "F1.2",
           "title": "Cartographie des frontières IT",
           "paragraphs": [
-            "La confusion entre FDE, Solutions Engineer, Consultant ESN, TAM et SWE Produit est la première cause d'échec des équipes déployées. Non pas pour des raisons d'ego ou d'organigramme, mais parce que chacun de ces métiers répond à des incitations économiques et temporelles différentes. Quand on demande au mauvais rôle de porter la mauvaise phase, les effets pervers apparaissent en quelques semaines.",
-            "Quatre axes suffisent pour tracer une frontière nette, indépendamment de l'intitulé RH utilisé dans votre entreprise : qui porte l'exploitation de la mise en production client, à quelle distance des opérateurs réels il travaille, sur quel horizon temporel il est évalué, et quelle boucle de retour il alimente vers le produit core."
+            "La confusion entre FDE, Solutions Engineer, Consultant ESN, TAM (Technical Account Manager) et SWE Produit est la première cause d'échec des équipes déployées. Ce n'est pas une querelle de titres ou d'organigrammes : c'est un problème d'incitations. Chaque métier optimise une variable différente sur un horizon temporel différent. Dès qu'une entreprise demande au mauvais rôle de porter la mauvaise phase du cycle de vie client, les effets pervers apparaissent en quelques semaines sous forme de dette cachée, d'incidents de production ou d'épuisement des équipes.",
+            "Quatre axes suffisent pour tracer une frontière nette et opérable au quotidien, indépendamment des intitulés RH de votre entreprise : qui porte l'ownership de la mise en production client, à quelle distance des opérateurs réels il travaille, sur quel horizon temporel son succès est mesuré, et quelle boucle de retour il alimente vers le produit core."
           ],
           "table": {
             "headers": [
@@ -109,26 +121,34 @@ window.FDE_DATA = {
             {
               "heading": "FDE vs Solutions Engineer : le piège du POC promu en production",
               "paragraphs": [
-                "C'est la frontière la plus souvent violée. Un bon Solutions Engineer sait coder, comprend les APIs et construit vite un prototype convaincant pour sécuriser une signature. Mais son incitation est de prouver la faisabilité en 5 jours : il utilise un jeu de données nettoyé, un compte de service partagé, pas de gestion de reprise sur panne et aucun runbook.",
-                "Le drame survient quand le client, ravi par la démo, demande de « laisser tourner le POC en pilote dès lundi ». Si le FDE (ou l'équipe d'implémentation) accepte de promouvoir tel quel un prototype d'avant-vente sans repasser par les fondamentaux (authentification, droits, validation de schéma, observabilité, kill switch), le premier incident de production ruine la crédibilité de l'éditeur."
+                "C'est la frontière la plus fréquemment franchie par accident. Un excellent Solutions Engineer (SE) sait lire une documentation API, écrire un script Python et assembler en 72 heures une démonstration saisissante pour convaincre un comité de direction. Mais son incitation est liée au cycle de vente : prouver la faisabilité avant la fin du trimestre. Pour tenir ce rythme, il travaille sur un jeu de données nettoyé, utilise une clé API temporaire, ignore la pagination complète et ne met en place ni supervision ni reprise sur panne.",
+                "Le piège se referme juste après la signature, lorsque le sponsor enthousiaste demande de « garder le POC allumé pour une équipe pilote dès lundi ». Promouvoir un prototype d'avant-vente en production sans repasser par les fondamentaux d'ingénierie (SSO, cloisonnement des droits, validation stricte de schéma, idempotence, kill switch) revient à installer une bombe à retardement. La règle de frontière est claire : le SE ferme le risque commercial en démontrant le possible ; le FDE ferme le risque opérationnel en construisant ce qui tient dans la durée."
               ]
             },
             {
-              "heading": "FDE vs SWE Produit : une tension saine à arbitrer",
+              "heading": "FDE vs SWE Produit : cultiver une tension productive",
               "paragraphs": [
-                "Un SWE Produit protège la cohérence d'une plateforme utilisée par N clients sur plusieurs années. Il doit refuser les raccourcis spécifiques qui casseraient les migrations futures ou doubleraient la surface de tests. Un FDE, lui, doit débloquer une valeur mesurable sur un terrain réel en quelques semaines.",
-                "Cette tension n'est pas un dysfonctionnement : c'est le moteur du modèle. Sans SWE Produit pour dire non aux cas isolés, le produit devient un assemblage ingérable de drapeaux clients. Sans FDE pour confronter la plateforme à des SI hostiles, la roadmap core reste théorique et passe à côté des vrais bloqueurs d'adoption."
+                "Le SWE Produit et le FDE n'ont pas le même horizon, et c'est précisément ce qui les rend complémentaires. Le SWE Produit protège la cohérence architecturale, la performance et la maintenabilité d'une plateforme partagée par des dizaines ou des centaines de clients sur plusieurs années. Il doit légitimement refuser d'introduire des cas particuliers fragiles dans le cœur du système.",
+                "Le FDE, lui, est confronté à la friction immédiate d'un client réel qui bloque sur un ERP legacy, une exigence RSSI précise ou une donnée mal structurée. Il accepte une solution minimale mais sûre pour débloquer la première boucle de valeur en quelques semaines, quitte à encapsuler temporairement une logique spécifique à la périphérie du produit.",
+                "Lorsque la collaboration fonctionne bien, le FDE joue le rôle d'éclaireur : il essuie les plâtres sur un premier terrain réel, mesure ce qui fonctionne ou échoue, puis apporte au SWE Produit non pas une idée vague, mais un contrat d'interface déjà validé sur des données réelles et une preuve de récurrence sur plusieurs comptes. Lorsque la collaboration dysfonctionne, les SWE Produit considèrent les FDE comme des bricoleurs et les FDE considèrent le produit comme hors-sol."
               ]
             },
             {
-              "heading": "FDE vs TAM / Support : savoir organiser sa propre sortie",
+              "heading": "FDE vs Consultant ESN : la différence d'incitation économique",
               "paragraphs": [
-                "Un FDE n'a pas vocation à devenir le point de support permanent du compte qu'il a déployé. Dès le lancement du premier périmètre (wedge), la passation doit être préparée : documentation d'exploitation (runbooks) pour l'Engineering client et le Support éditeur, tableaux de bord d'adoption partagés avec le TAM, et calendrier clair de désengagement.",
-                "Si le sponsor client appelle encore le FDE six mois plus tard pour une erreur 500 sur un export standard, le problème n'est pas relationnel : c'est que la frontière de passation n'a jamais été tenue."
+                "En apparence, un FDE et un consultant d'ESN peuvent se ressembler : tous deux passent du temps chez le client, comprennent des systèmes legacy et écrivent du code d'intégration. Pourtant, leurs modèles économiques sont opposés. Une ESN vend des jours-hommes ; plus une intégration est longue, spécifique et complexe, plus son chiffre d'affaires augmente. Elle n'a aucun produit éditeur à enrichir.",
+                "Un FDE travaille pour un éditeur dont la valorisation et la marge reposent sur la réutilisabilité du logiciel. Chaque heure passée sur du code jetable non généralisable est un coût, pas un revenu. Le FDE cherche donc systématiquement à réduire la surface custom au strict minimum, à pousser les besoins récurrents dans le produit core et à rendre le client autonome le plus vite possible."
+              ]
+            },
+            {
+              "heading": "FDE vs TAM et Support : réussir la passation",
+              "paragraphs": [
+                "Un FDE ne doit jamais devenir le support de niveau 1 ou le gestionnaire de compte permanent des clients qu'il a déployés. Si un sponsor continue d'appeler directement son ancien FDE six mois après le go-live pour un bug sur un export CSV standard ou une demande de formation utilisateur, la frontière a cédé : le FDE perd sa capacité à ouvrir de nouveaux comptes et le Support n'acquiert jamais la connaissance nécessaire pour opérer le produit.",
+                "Pour éviter cette dérive, la sortie d'un compte se prépare dès le lancement du pilote. Le TAM pilote la relation continue, le suivi des licences et le plan d'adoption élargie ; le Support qualifie et route les incidents standards ; l'Engineering client reprend l'exploitation de ses propres connecteurs grâce aux runbooks."
               ],
               "example": {
-                "title": "Règle de passation opérationnelle",
-                "body": "Une mission FDE est terminée quand trois critères sont réunis : (1) la métrique métier cible est mesurée en production sur au moins 30 jours, (2) le Support ou l'Engineering client sait diagnostiquer et relancer le système sans appeler le FDE grâce aux runbooks, et (3) le tri entre briques remontées dans le produit core et code custom assumé a été acté par écrit."
+                "title": "Checklist de passation — Quand une mission FDE est réellement terminée",
+                "body": "Une passation propre repose sur quatre preuves concrètes : (1) la métrique métier cible est mesurée en production sur au moins 30 jours avec une adoption réelle, (2) le Support éditeur et l'Engineering client ont exécuté au moins une fois les procédures de diagnostic et de rollback décrites dans le runbook sans l'aide du FDE, (3) le TAM dispose des tableaux de bord métier pour animer les revues trimestrielles, et (4) un ADR acte par écrit ce qui remonte dans le produit core et ce qui reste custom avec son propriétaire."
               }
             }
           ],
@@ -140,40 +160,54 @@ window.FDE_DATA = {
           "code": "F1.3",
           "title": "Anti-patterns : où le modèle FDE échoue",
           "paragraphs": [
-            "Même en recrutant d'excellents ingénieurs, une organisation FDE se dégrade vite si la direction commerciale, le produit et l'ingénierie ne protègent pas ses frontières. Dans la pratique, presque tous les échecs d'équipes FDE proviennent de quatre dérives structurelles prévisibles."
+            "Même en recrutant d'excellents ingénieurs logiciels, une organisation FDE se dégrade très vite si la direction commerciale, le produit et l'ingénierie ne protègent pas activement ses frontières. L'erreur la plus fréquente consiste à croire que le talent individuel compensera des incitations contradictoires. Sur le terrain, presque tous les échecs d'équipes déployées suivent quatre scénarios bien identifiés, tous évitables si l'on sait repérer leurs signaux faibles dès le premier trimestre."
           ],
           "sections": [
             {
-              "heading": "1. L'effet buzzword (renommage sans mandat)",
+              "heading": "1. L'effet buzzword : renommer sans changer le mandat",
               "paragraphs": [
-                "Pour attirer des ingénieurs sur un marché tendu ou rassurer des investisseurs, certaines entreprises renomment leur équipe de support avancé, d'avant-vente ou d'intégrateurs en « Forward Deployed Engineers ». Rien ne change dans les faits : ils n'ont ni accès au dépôt core, ni droit de veto sur un périmètre irréaliste, ni temps alloué à la capitalisation produit.",
-                "Résultat prévisible sous 6 à 9 mois : les ingénieurs séniors recrutés sur la promesse d'un rôle produit-terrain comprennent le décalage et partent, tandis que l'entreprise reste avec une équipe de prestations mal dimensionnée."
+                "Dans un marché où le titre « Forward Deployed Engineer » attire de bons profils et plaît aux investisseurs, la tentation est forte de renommer du jour au lendemain une équipe de support technique avancé, d'avant-vente ou d'intégrateurs en « équipe FDE ». Sur le papier, l'organigramme a l'air moderne. Dans la réalité, rien n'a changé : les ingénieurs n'ont aucun accès au dépôt core, aucune voix dans les arbitrages de roadmap, aucun droit de dire non à un périmètre non déployable et aucune autonomie pour redécouper un projet mal cadré.",
+                "Les conséquences apparaissent en six à neuf mois : les ingénieurs séniors recrutés sur la promesse d'un rôle produit-terrain à fort impact découvrent qu'ils font du paramétrage ou des démos à la chaîne, et quittent l'entreprise. L'organisation perd à la fois son budget recrutement et sa crédibilité technique."
               ]
             },
             {
-              "heading": "2. Le prestataire gratuit (dette one-off cachée)",
+              "heading": "2. Le prestataire gratuit : la dette one-off cachée",
               "paragraphs": [
-                "En fin de trimestre, la pression commerciale pousse à promettre du sur-mesure pour conclure un contrat stratégique : un connecteur pour un ERP maison, un workflow d'approbation unique ou un export réglementaire spécifique. Si le FDE absorbe cette demande en silence pour « sauver le deal », il crée une dette invisible.",
-                "Au bout d'un an, l'équipe passe 70 % de son temps à maintenir des scripts spécifiques pour d'anciens clients et n'a plus aucune capacité pour déployer les nouveaux comptes. Le remède n'est pas de refuser tout développement spécifique, mais d'expliciter son coût, son propriétaire et sa date de fin avant de l'écrire."
+                "C'est la dérive la plus coûteuse financièrement. En fin de trimestre, un commercial négocie un gros contrat et promet au client un connecteur spécifique, un écran sur mesure ou une règle métier unique pour obtenir la signature. Le FDE, animé par l'envie d'aider et de livrer vite, code la demande dans un dépôt séparé sans documenter son coût de maintenance ni fixer de date de fin.",
+                "Multipliez ce geste par huit clients en un an : l'équipe FDE se retrouve à maintenir huit branches divergentes, huit scripts de synchronisation fragiles et huit conventions de déploiement différentes. Chaque mise à jour du produit core casse deux déploiements clients. L'équipe passe alors 70 % de sa bande passante à éteindre des incendies sur le passé et n'a plus aucune capacité pour déployer les nouveaux contrats.",
+                "Le remède n'est pas le dogmatisme (« zéro code spécifique »), qui ferait échouer des déploiements stratégiques. Le remède est la transparence comptable : tout code custom est explicitement qualifié comme tel avant d'être écrit, isolé à la périphérie du produit, borné dans le temps et rattaché à un propriétaire identifié."
               ]
             },
             {
-              "heading": "3. Le mode démo permanente (zéro mise en prod)",
+              "heading": "3. Le mode démo permanente : briller sans jamais opérer",
               "paragraphs": [
-                "Un FDE qui adore explorer de nouveaux problèmes mais évite la friction administrative (revue RSSI, intégration SSO, contrats de données, conduite du changement opérateur) finit par enchaîner les prototypes brillants qui ne franchissent jamais la porte de la production.",
-                "Ce syndrome est amplifié par de mauvais KPI : si l'on félicite l'équipe au moment de la présentation au COMEX plutôt que 60 jours après l'ouverture réelle aux opérateurs, l'organisation récompense le théâtre technique."
+                "Construire un prototype en quatre jours est grisant ; obtenir un certificat SAML auprès d'un RSSI prudent, nettoyer 4 % de doublons dans un export SAP et rédiger un runbook de reprise est beaucoup moins spectaculaire. Si l'organisation célèbre les présentations au comité de direction plutôt que l'usage réel 60 jours après la mise en production, elle sélectionne et récompense involontairement le théâtre technique.",
+                "Les signes qui ne trompent pas : une équipe FDE qui accumule les vidéos de démonstration et les « pilotes réussis » sans jamais pouvoir montrer un graphique d'utilisateurs actifs hebdomadaires en production, ni un tableau de bord de métriques métier relié à la baseline initiale."
               ]
             },
             {
-              "heading": "4. L'îlot coupé du produit core",
+              "heading": "4. L'îlot coupé du produit core : réinventer la roue à chaque compte",
               "paragraphs": [
-                "Lorsque l'équipe Produit considère les FDE comme une « équipe services » secondaire et ignore leurs retours, le coût de déploiement ne baisse jamais. Les FDE recodent cinq fois la même gestion de droits, le même connecteur SFTP ou le même mécanisme de quarantaine pour cinq clients différents.",
-                "L'antidote est bilatéral : la direction Produit doit réserver une capacité réelle pour absorber les briques terrain éprouvées, et les FDE doivent présenter des dossiers chiffrés (récurrence sur N comptes, jours d'ingénierie économisés, contrat d'interface déjà validé en prod) plutôt que de remonter l'urgence émotionnelle d'un seul client."
+                "Lorsque l'équipe Produit considère les FDE comme une division services périphérique et n'intègre jamais leurs retours, le coût d'intégration par client stagne indéfiniment. Trois FDE différents recodent chacun dans leur coin un connecteur SFTP, un mécanisme de masquage de données personnelles ou un gestionnaire de quarantaine, avec trois niveaux de qualité différents.",
+                "Mais la responsabilité est partagée. Si les FDE remontent leurs besoins sous forme de plaintes informelles (« ce client est furieux, il nous faut ça demain »), les Product Managers les écartent à juste titre. Pour fermer la boucle, deux disciplines doivent se rencontrer : côté Produit, réserver une capacité explicite chaque trimestre pour absorber les briques terrain éprouvées ; côté FDE, fournir des dossiers factuels chiffrant la récurrence multi-comptes, les jours d'ingénierie économisés et le contrat d'interface déjà validé en production."
+              ]
+            },
+            {
+              "heading": "5. Comment auditer la santé d'une équipe FDE en 15 minutes",
+              "paragraphs": [
+                "Une direction technique ou générale n'a pas besoin d'un audit complexe pour savoir si son modèle FDE fonctionne ou dérive. Quatre métriques simples suffisent lors d'une revue trimestrielle : le taux d'adoption réelle à J+60 des déploiements lancés, la durée moyenne de présence d'un FDE sur un même compte avant passation, le nombre de briques terrain effectivement absorbées dans le produit core, et la part de temps consacrée à la maintenance de code custom ancien par rapport aux nouveaux déploiements."
               ],
               "example": {
-                "title": "Diagnostic rapide de santé d'une équipe FDE",
-                "body": "Posez trois questions en revue trimestrielle : (1) Quel pourcentage des déploiements lancés il y a 90 jours sont encore utilisés chaque semaine par de vrais opérateurs ? (2) Combien de FDE sont immobilisés depuis plus de 6 mois sur un même compte sans date de sortie ? (3) Combien de capacités terrain sont entrées dans le produit core ce trimestre ? Si les réponses sont inconnues, le modèle dérive déjà."
+                "title": "Grille d'alerte trimestrielle",
+                "body": "Zone saine : > 75 % des wedges encore actifs à J+60, passation réalisée sous 3 à 4 mois, < 20 % du temps en maintenance custom, 2 à 4 briques capitalisées par trimestre dans le core. Zone rouge : FDE immobilisés > 6 mois sur un seul compte, > 40 % du temps en maintenance de scripts one-off, zéro ticket produit issu du terrain depuis deux trimestres. En zone rouge, il faut stopper l'empilement et recadrer les frontières avant de recruter davantage."
               }
+            },
+            {
+              "heading": "6. Plan de redressement en 30 jours quand le modèle a déjà dérivé",
+              "paragraphs": [
+                "Lorsque la dérive est déjà installée, annoncer une réorganisation théorique ne suffit pas. Un redressement crédible passe par trois décisions rapides : d'abord, dresser en une semaine l'inventaire complet de tout le code custom actif en production avec son coût mensuel de maintien et son propriétaire ; ensuite, geler toute nouvelle promesse commerciale sur mesure qui n'a pas reçu l'accord écrit du lead FDE et du PM ; enfin, instaurer un créneau mensuel obligatoire entre FDE et SWE Produit dédié uniquement à la reprise dans le core des deux briques terrain les plus coûteuses.",
+                "Ce recadrage crée inévitablement des frictions à court terme avec quelques comptes historiques, mais c'est le seul moyen d'empêcher l'éditeur de basculer irréversiblement dans un modèle de régie à faible marge."
+              ]
             }
           ],
           "callout": "Signal d'alerte : si un FDE passe plus de 6 mois sur le même compte sans plan de passation ni retour produit, il est devenu un développeur en régie déguisé.",
@@ -367,33 +401,46 @@ window.FDE_DATA = {
           "code": "F2.1",
           "title": "Du problème flou au Wedge (Jour 1)",
           "paragraphs": [
-            "Une mission terrain commence presque toujours par un énoncé vague : « automatiser la gestion des litiges », « accélérer le rapprochement comptable » ou « mettre de l'IA sur nos tickets support ». Si l'ingénieur traduit cet énoncé directement en architecture technique, il construit la mauvaise solution à grande vitesse.",
-            "Le travail du Jour 1 consiste à descendre du discours managérial au travail réel. On observe deux ou trois opérateurs sur leur poste pendant une demi-journée : quels écrans ils ouvrent, quelles données ils copient-collent, quels fichiers Excel parallèles servent à contourner l'ERP, où ils perdent réellement du temps et combien coûte une erreur en bout de chaîne."
+            "Une mission terrain commence presque toujours par un énoncé managérial séduisant mais inexploitable : « automatiser la gestion des litiges », « accélérer le rapprochement comptable », « réduire de moitié le temps de réponse support grâce à l'IA ». L'erreur classique d'un ingénieur qui débute sur le terrain consiste à prendre cet énoncé pour une spécification et à ouvrir immédiatement un outil de schéma d'architecture. Or un problème mal cadré ne se rattrape jamais par un meilleur code : il conduit mécaniquement à livrer le mauvais outil à grande vitesse.",
+            "Le travail du Jour 1 consiste à descendre du discours de direction jusqu'au travail réel. Tant que vous n'avez pas observé un opérateur sur son écran pendant au moins deux heures et inspecté un échantillon brut des données de production, vous travaillez sur un fantasme. Cette étape n'est pas de la perte de temps : une journée d'observation rigoureuse économise régulièrement deux mois de développement inutile."
           ],
           "sections": [
             {
-              "heading": "Séparer faits, inférences, hypothèses et inconnus",
+              "heading": "Observer l'opérateur plutôt que la documentation de processus",
               "paragraphs": [
-                "En phase de découverte, un manager vous donnera souvent des ordres de grandeur approximatifs (« 95 % de nos dossiers sont propres », « les opérateurs passent 3 heures par jour dessus »). Ce ne sont pas des faits : ce sont des hypothèses déclaratives. Le FDE les vérifie immédiatement par deux moyens : l'observation directe et le profilage d'un échantillon réel de données (avec DuckDB ou SQL en une heure).",
-                "Noter explicitement ce qui est prouvé, ce qui est supposé et ce qui reste inconnu évite les mauvaises surprises trois semaines plus tard. Si un inconnu bloque le design (par exemple la structure exacte d'un droit d'accès), on pose une question précise et on attend la réponse ; sinon on avance avec une hypothèse écrite et le critère qui l'invaliderait."
+                "Les procédures écrites décrivent comment le travail devrait se faire dans un monde idéal. Sur le poste de l'opérateur, la réalité est toute autre : trois onglets ERP ouverts simultanément, une messagerie où arrivent les demandes urgentes hors circuit, un classeur Excel personnel qui sert de table de correspondance parce que les codes articles ne sont jamais à jour, et des règles tacites (« pour ce fournisseur historique, on vérifie toujours le prix unitaire à la main car leurs avoirs arrivent en décalé »).",
+                "Pendant l'observation, le FDE ne vend rien et ne propose encore aucune solution. Il chronomètre les tâches réelles, identifie le véritable système de record (celui qui fait foi légalement ou financièrement), repère les doubles saisies, compte la fréquence des cas d'exception et mesure l'asymétrie du coût d'erreur : que se passe-t-il si l'outil laisse passer une erreur (faux positif) par rapport au cas où il escalade un dossier normal vers un humain (faux négatif) ?"
               ]
             },
             {
-              "heading": "Définir la baseline, le seuil Go et la condition d'arrêt",
+              "heading": "Séparer faits observés, inférences, hypothèses et inconnus",
               "paragraphs": [
-                "Avant d'écrire une ligne de code, trois repères doivent exister par écrit. D'abord la baseline actuelle : combien de minutes par dossier, quel taux d'erreur, quel volume quotidien. Ensuite le seuil « assez bon pour déployer » : on ne vise pas 100 % de perfection dès la V1, on vise le niveau à partir duquel l'opérateur gagne réellement du temps sans augmenter le risque métier.",
-                "Enfin, la condition d'échec : qu'est-ce qui prouverait, au bout de deux semaines de pilote, que notre approche ne fonctionne pas et doit être arrêtée ou recadrée ? Poser cette condition dès le départ protège contre les projets zombies."
+                "En réunion de lancement, les responsables métier avancent des chiffres de mémoire : « nos données articles sont propres à 95 % », « les équipes passent trois heures par jour à ressaisir les bons de livraison ». Un FDE senior ne contredit pas frontalement le sponsor, mais il ne traite jamais une déclaration comme un fait acquis. Il classe l'information en hypothèse à vérifier, puis demande un export brut non nettoyé de 500 à 2 000 lignes réelles.",
+                "En moins d'une heure dans DuckDB ou PostgreSQL, le profilage révèle les faits : taux de valeurs nulles sur les clés de jointure, doublons, formats numériques incohérents, délais réels de mise à jour entre systèmes. Cette discipline — séparer explicitement fait, inférence, hypothèse et inconnu — crédibilise immédiatement l'ingénieur face aux équipes techniques et métier, et évite de découvrir un défaut bloquant la veille du lancement."
+              ]
+            },
+            {
+              "heading": "Poser trois chiffres avant la première ligne de code",
+              "paragraphs": [
+                "Tout cadrage sérieux fixe noir sur blanc trois repères mesurables. Premièrement, la **baseline** : combien de minutes par dossier aujourd'hui, quel taux d'erreur, quel volume quotidien, combien de reprises manuelles. Sans baseline mesurée avant déploiement, il sera impossible de prouver la valeur lors du bilan à 30 jours.",
+                "Deuxièmement, le **seuil « assez bon pour déployer »** : viser 100 % d'automatisation parfaite dès la V1 est le moyen le plus sûr de ne jamais mettre en production. Il faut définir le niveau minimal de qualité à partir duquel l'opérateur gagne réellement du temps sans augmenter le risque métier (par exemple : pré-remplissage exact à ≥ 95 % sur les champs critiques, réduisant le temps médian de 6m30 à moins de 3 minutes).",
+                "Troisièmement, la **condition d'échec** : quel signal mesuré au bout de deux semaines de pilote prouverait que l'approche retenue ne marche pas et doit être arrêtée ou recadrée ? Poser cette condition dès le Jour 1 protège l'équipe contre l'acharnement sur un wedge mal choisi."
               ]
             },
             {
               "heading": "Découper le Wedge : une seule boucle complète de valeur",
               "paragraphs": [
-                "Un wedge n'est pas un « mini-POC » sans sécurité ; c'est le plus petit système complet qui traverse toute la chaîne en production : une entrée réelle, une action ou suggestion utile, une mesure d'impact et une boucle d'itération. Tout ce qui n'est pas indispensable pour prouver cette première boucle sort explicitement du périmètre (colonne DEHORS).",
-                "Le couplage avec l'aval est brutal : chaque source de données supplémentaire ou chaque permission d'écriture ajoutée au wedge double les revues sécurité, multiplie les cas limites et repousse la première mesure réelle de plusieurs mois."
+                "Un wedge n'est pas un prototype jetable sans sécurité : c'est le plus petit système complet qui traverse toute la chaîne en production réelle — entrée réelle, action ou décision utile, mesure d'impact et itération. Tout ce qui n'est pas indispensable pour prouver cette première boucle sort explicitement du périmètre initial dans une colonne DEHORS validée avec le sponsor.",
+                "Le couplage avec les étapes suivantes est immédiat et implacable. Ajouter une deuxième source de données, trois filiales supplémentaires ou une écriture automatique irréversible dans le wedge ne rajoute pas seulement quelques jours de code : cela multiplie les revues RSSI, les demandes IAM, les cas limites de données et les blocages politiques. Un bon wedge se livre en 2 à 4 semaines. S'il faut six mois avant qu'un premier utilisateur réel ne touche le système, vous ne faites pas un wedge, vous construisez un projet tunnel."
+              ],
+              "bullets": [
+                "Question terrain 1 : montrez-moi les cinq derniers dossiers traités aujourd'hui, y compris celui qui vous a posé le plus de problèmes.",
+                "Question terrain 2 : si l'outil fait une erreur sur ce champ, qui la détecte, au bout de combien de temps et combien coûte la correction ?",
+                "Question terrain 3 : quel est le seul système dont la donnée fait foi juridiquement ou financièrement en cas de contradiction ?"
               ],
               "example": {
-                "title": "Exemple de recadrage — De 6 mois à 3 semaines",
-                "body": "Demande initiale : « Automatiser le traitement et le paiement des factures fournisseurs des 5 filiales européennes. » Wedge retenu : « 1 seule filiale (200 factures/jour), extraction assistée et contrôle d'écart avec le bon de commande, validation humaine obligatoire au-dessus de 5 000 EUR, zéro paiement automatique en V1. » En retirant 4 filiales et l'action financière irréversible, la revue RSSI passe en 4 jours au lieu de 3 mois."
+                "title": "Exemple de recadrage — De 6 mois de tunnel à 3 semaines de pilote",
+                "body": "Demande initiale du sponsor : « Automatiser le traitement et le paiement des factures fournisseurs des 5 filiales européennes connectées à SAP et Oracle. » Wedge retenu après 48 h d'observation et de profilage DuckDB : « 1 seule filiale (200 factures/jour, ERP SAP uniquement), extraction assistée et contrôle d'écart avec le bon de commande, validation humaine obligatoire au-dessus de 5 000 EUR, aucun paiement automatique en V1. » En sortant 4 filiales et l'écriture financière irréversible de la V1, le blast radius chute, la validation sécurité passe en 4 jours au lieu de 3 mois, et la valeur est prouvée sur de vrais opérateurs dès la semaine 3."
               }
             }
           ],
@@ -405,33 +452,54 @@ window.FDE_DATA = {
           "code": "F2.2",
           "title": "Du Wedge à l'intégration déployable (Jour 2)",
           "paragraphs": [
-            "Une fois le wedge borné, l'ingénieur affronte la réalité du système d'information client. Sur le papier, il y a une API REST et un annuaire d'entreprise. Sur le terrain, la documentation Swagger a deux ans de retard, les rate limits ne sont pas documentés, les webhooks arrivent parfois en double (ou pas du tout), et certains champs texte libre mélangent commentaires métier et données personnelles (PII).",
-            "L'objectif n'est pas de concevoir une architecture brillante, mais une intégration défensive capable de survivre à un réseau instable, à un schéma qui change sans préavis et à un audit sécurité."
+            "Une fois le wedge cadré, le FDE quitte le confort des hypothèses pour affronter le système d'information réel du client. Sur le papier, le SI dispose d'une API REST documentée et d'un annuaire centralisé. Sur le terrain, la spécification OpenAPI n'a pas été mise à jour depuis deux ans, les quotas d'appel (rate limits) sont non documentés, les webhooks arrivent dans le désordre ou en double, les schémas changent sans préavis après une mise à jour ERP, et des données personnelles (PII) se cachent dans des champs texte libre.",
+            "L'objectif du Jour 2 est de concevoir une intégration défensive et sobre : pas l'architecture la plus sophistiquée, mais celle qui traverse les contrôles de sécurité, survit aux pannes réseau, protège l'intégrité du système de record et reste assez simple pour être transmise à l'Engineering client."
           ],
           "sections": [
             {
-              "heading": "Identité, droits et isolement avant les fonctionnalités",
+              "heading": "Identité, droits et isolement : le chemin critique caché",
               "paragraphs": [
-                "Le SSO (OIDC ou SAML 2.0 via Okta / Entra ID) et le contrôle d'accès (RBAC / ABAC) sont presque toujours sur le chemin critique parce qu'ils dépendent d'une équipe IAM client surchargée. Les traiter en dernière semaine est une erreur classique qui décale le lancement d'un mois.",
-                "La règle d'arbitrage est non négociable : la sûreté gagne toujours sur les données, les droits et les actions irréversibles. Si l'API cliente ne permet pas de cloisonner les écritures par entité, on ne contourne pas le problème avec un filtre dans le frontend : on remonte d'un cran et on redécoupe le wedge (par exemple en passant en mode proposition validée par un opérateur habilité)."
+                "Dans presque tous les déploiements grands comptes, le goulot d'étranglement n'est pas l'écriture du code métier : c'est l'authentification unique (SSO via OIDC ou SAML 2.0 sur Okta / Entra ID) et le contrôle d'accès fin (RBAC / ABAC). Ces briques dépendent souvent d'une équipe IAM centrale qui traite des dizaines de demandes par semaine. Attendre la dernière semaine du projet pour ouvrir le ticket SSO garantit un dérapage d'un mois.",
+                "L'autre piège critique concerne la granularité des permissions côté client. Il arrive régulièrement qu'un compte de service ERP donne accès en écriture à toutes les filiales sans distinction. Face à ce constat, la règle d'arbitrage ne souffre aucune exception : la sûreté gagne toujours sur les données, les droits et les actions irréversibles. On ne masque jamais un trou de droits par un simple filtre côté frontend. Si la permission d'écriture sûre n'existe pas encore, on remonte dans la boucle et on redécoupe le wedge — par exemple en passant en mode suggestion vérifiée et validée par un opérateur habilité."
               ]
             },
             {
-              "heading": "Contrats de données, idempotence et quarantaine",
+              "heading": "Contrats de données, quarantaine et idempotence",
               "paragraphs": [
-                "Toute donnée qui franchit la frontière du SI client doit passer par une validation de schéma stricte (Pydantic, JSON Schema, Pandera). Lorsqu'une colonne est renommée ou qu'un séparateur décimal change, le système ne doit jamais deviner silencieusement ni corrompre le système de record : les lignes invalides partent en quarantaine avec une alerte lisible et un lignage clair.",
-                "De même, toute écriture vers un système externe doit être idempotente. Si un appel POST expire au bout de 30 secondes alors que l'ERP a bien créé la commande, un retry naïf crée un doublon. Une clé d'idempotence déterministe (ex. hash de la source + identifiant métier) ou une vérification d'état préalable élimine cette classe entière d'incidents."
+                "Une intégration robuste traite toute donnée entrante comme potentiellement corrompue. À chaque frontière avec un système client, un validateur de schéma strict (JSON Schema, Pydantic, Pandera, Great Expectations) contrôle les types, les bornes numériques, les devises et les clés obligatoires. Si un export ERP change brusquement son séparateur décimal ou renomme une colonne, le pipeline ne doit ni deviner silencieusement ni planter sans trace : il isole les enregistrements invalides en quarantaine avec un message d'erreur exploitable et le lignage complet de la source.",
+                "Pour toutes les actions sortantes (création de commande, mise à jour de ticket, déclenchement d'un remboursement), l'idempotence est obligatoire. En milieu réel, un timeout réseau après 30 secondes ne signifie pas que la requête a échoué : le serveur client a peut-être déjà validé la transaction. Un mécanisme de retry sans clé d'idempotence déterministe (hash de la source + identifiant métier) ou sans vérification préalable d'état produit des doublons silencieux qui détruisent instantanément la confiance du métier."
               ]
             },
             {
-              "heading": "Interfaces pour opérateurs : états vides, erreurs et reprise",
+              "heading": "Choisir la simplicité : batch borné vs streaming temps réel",
               "paragraphs": [
-                "Un système déployable ne s'arrête pas au backend. Un opérateur qui tombe sur un écran blanc, un message « Error 500 » ou une suggestion sans explication retourne immédiatement sur son tableur Excel. L'interface doit montrer clairement la source de chaque valeur, permettre de corriger ou d'outrepasser une suggestion en un clic, et enregistrer qui a validé quoi (piste d'audit)."
+                "Les équipes techniques sont souvent tentées d'introduire des architectures streaming (Kafka, Debezium, event sourcing) « pour préparer l'avenir ». Un FDE arbitre toujours à partir de la contrainte métier réelle : à quelle fréquence l'opérateur a-t-il besoin d'une donnée fraîche ? Si les commandes sont traitées par lots chaque matin à 8 h 30, un batch planifié idempotent exécuté à 6 h avec reprise automatique et alerte en cas d'échec se livre trois fois plus vite, coûte une fraction du prix et se débogue en cinq minutes.",
+                "Nommez toujours le trade-off explicitement : « Nous choisissons un batch horaire idempotent plutôt que du streaming temps réel ; cela divise par trois le délai de mise en prod et simplifie la passation à votre équipe, au prix d'une fraîcheur maximale de 60 minutes, suffisante pour le workflow actuel. »"
+              ]
+            },
+            {
+              "heading": "Concevoir l'interface pour l'opérateur réel",
+              "paragraphs": [
+                "Un backend irréprochable ne sert à rien si l'interface opérateur brise le rythme de travail quotidien. Un outil déployable gère explicitement quatre détails souvent oubliés dans les prototypes : les états vides (que voit l'opérateur quand il n'y a rien à traiter ?), les messages d'erreur lisibles en français métier (jamais un code HTTP brut ou une stacktrace), l'explicabilité immédiate (d'où vient ce chiffre ? quel document a été lu ?), et une sortie de secours claire permettant de corriger ou de traiter le dossier manuellement tout en gardant une piste d'audit horodatée."
               ],
               "example": {
-                "title": "Batch borné vs streaming temps réel",
-                "body": "Un ingénieur client propose d'installer Kafka + Debezium pour synchroniser les bons de commande. En vérifiant le terrain, on constate que l'ERP génère les bons une fois par nuit et que les opérateurs travaillent à partir de 8 h 30. Un batch quotidien idempotent exécuté à 6 h avec contrôle qualité et reprise automatique coûte 5 fois moins cher à opérer, se livre en 3 jours et répond exactement au besoin métier."
+                "title": "Exemple terrain — Quand la contrainte API redécoupe le Wedge",
+                "body": "Lors de l'exploration API avec Bruno/curl au Jour 2, le FDE découvre que l'endpoint de mise à jour des bons de commande ne vérifie pas l'appartenance à la filiale du jeton appelant. Plutôt que de retarder le pilote de 4 mois en attendant une refonte ERP, le wedge est ajusté en 24 h : le système prépare la proposition de rapprochement et génère un fichier d'import contrôlé par le chef comptable de la filiale. La date pilote est tenue, la valeur est mesurée, et le blast radius reste nul."
               }
+            },
+            {
+              "heading": "Checklist de pré-intégration avant de coder le connecteur",
+              "paragraphs": [
+                "Avant d'écrire la première boucle d'ingestion, validez ces six points directement sur l'environnement de pré-production du client afin d'éviter les réécritures tardives :"
+              ],
+              "bullets": [
+                "Authentification & rotation : comment le jeton ou le certificat est-il renouvelé sans coupure de service ? Où est stocké le secret (Vault / Secrets Manager) ?",
+                "Pagination et cohérence : l'API supporte-t-elle un curseur stable (`cursor` / `updated_at + id`) ou uniquement un offset fragile qui saute des lignes ?",
+                "Limites de débit et timeouts : quel est le comportement réel au-delà du quota (HTTP 429 avec en-tête `Retry-After` ou erreur 500 silencieuse) ?",
+                "Clé d'idempotence : quelle combinaison de champs garantit qu'un rejeu complet du lot d'hier ne créera aucun doublon ?",
+                "Données sensibles : quels champs contiennent des PII (RIB, email, nom, téléphone) et doivent être masqués avant journalisation ou appel externe ?",
+                "Stratégie de quarantaine : où atterrissent les lignes invalides, qui est alerté et comment sont-elles rejouées après correction ?"
+              ]
             }
           ],
           "callout": "Tension vitesse / sûreté : la sûreté gagne sur les données, les droits et les actions irréversibles. La vitesse gagne sur le reste via un wedge plus petit.",
@@ -442,38 +510,54 @@ window.FDE_DATA = {
           "code": "F2.3",
           "title": "Mise en prod et gestion des parties prenantes (Jour 3 — Matin)",
           "paragraphs": [
-            "Mettre en production ne signifie pas fusionner une branche `main` et envoyer un email d'annonce. C'est ouvrir un flux réel de façon progressive — sur une cohorte pilote limitée, derrière un feature flag, avec un rollback testé et un kill switch immédiatement actionnable — tout en mesurant l'impact opérationnel dès la première heure.",
-            "En parallèle, la réussite d'un déploiement dépend autant de la clarté de la communication que de la qualité du code. Un même fait technique doit être traduit pour quatre interlocuteurs différents sans jamais diluer le risque ni promettre à la place d'un autre."
+            "Mettre en production ne se résume jamais à déployer un conteneur et envoyer un message d'annonce. C'est une opération maîtrisée qui combine trois volets simultanés : une ouverture progressive avec filet de sécurité (feature flags, cohorte pilote, rollback testé, kill switch), une instrumentation centrée sur la métrique métier plutôt que sur la seule technique, et une communication précise adaptée à chaque partie prenante.",
+            "C'est souvent à cette étape que se joue la survie du projet : un excellent système mal lancé ou mal expliqué perd l'adhésion des opérateurs en 48 heures et se heurte à un blocage politique en comité de direction."
           ],
           "sections": [
             {
-              "heading": "Instrumentation métier vs illusion des métriques techniques",
+              "heading": "Déploiement progressif, kill switch et test réel du rollback",
               "paragraphs": [
-                "Surveiller uniquement le CPU, la latence P95 et le taux de réponses HTTP 200 crée une fausse impression de santé. Une API peut répondre en 120 ms avec 99,9 % de succès HTTP tout en produisant des résultats que 80 % des opérateurs rejettent ou contournent.",
-                "Dès le lancement pilote, le tableau de bord doit exposer côte à côte la santé technique (erreurs, latences, files en quarantaine) et la santé métier : volume traité, temps médian par dossier, taux d'acceptation des suggestions, taux de bascule en manuel et motifs de rejet."
+                "Ouvrir une nouvelle automatisation à 100 % des utilisateurs dès le premier jour est une prise de risque inutile. Le standard FDE consiste à ouvrir d'abord sur une cohorte pilote de 3 à 5 opérateurs volontaires, contrôlée par feature flag. Pendant les 48 premières heures, l'ingénieur observe les traces en temps réel (OpenTelemetry, Sentry) et s'assoit régulièrement avec la cohorte pour repérer les frictions mineures avant qu'elles ne deviennent des motifs de rejet.",
+                "Deux mécanismes de sûreté doivent être testés avant le go-live : le **kill switch** (un coupe-circuit actionnable en quelques secondes sans redéploiement pour stopper immédiatement une ingestion ou une écriture automatique tout en préservant les données en file) et le **rollback** (retour à la version précédente via pipeline CI/CD reproductible, chronométré en pré-production)."
               ]
             },
             {
-              "heading": "Traduire sans diluer : les 4 langages du FDE",
+              "heading": "Instrumentation métier : sortir de l'illusion du 99,9 % HTTP 200",
               "paragraphs": [
-                "Envoyer un post-mortem plein de stacktraces au VP Opérations est aussi inefficace que d'envoyer un résumé commercial flou au RSSI. Chaque partie prenante attend les faits qui lui permettent de prendre sa décision :"
+                "L'un des angles morts les plus répandus en ingénierie consiste à confondre disponibilité technique et succès opérationnel. Vos graphiques Datadog ou Grafana peuvent afficher un CPU à 15 %, une latence P95 de 160 ms et 99,9 % de réponses HTTP 200 alors que 85 % des opérateurs contournent discrètement l'outil pour revenir à Excel.",
+                "Dès le Jour 1 de la mise en production, le tableau de bord doit suivre les indicateurs métier reliés à la baseline : nombre de dossiers traités par jour, temps médian de traitement, taux d'acceptation des suggestions sans modification, taux de bascule manuelle, volume en quarantaine et motifs récurrents de rejet. Ce sont ces chiffres qui guideront les itérations quotidiennes et prouveront la valeur au moment du renouvellement."
+              ]
+            },
+            {
+              "heading": "Traduire sans diluer : les quatre langages des parties prenantes",
+              "paragraphs": [
+                "Un FDE n'édulcore jamais un risque pour rassurer, mais il ne parle pas de la même façon à un opérateur, à un RSSI, à un Lead Engineering client et à un VP Opérations. Sur la base exacte des mêmes faits, il produit quatre formats directement actionnables :"
               ],
               "bullets": [
-                "Opérateur : ce qui change concrètement dans sa journée, ce qui peut encore casser, et comment reprendre la main en manuel sans rien perdre.",
-                "Engineering client : les contrats d'interface, les SLO, l'ownership de chaque brique, les runbooks de reprise et ce qui est attendu de leur équipe.",
-                "Security / Legal : quelles données sont touchées (PII), où elles transitent, la politique de rétention / sous-traitance et le blast radius maximal en cas d'incident.",
-                "Exec : le résultat mesuré face à la baseline, le calendrier, le risque résiduel et la décision précise attendue de lui — jamais de schéma d'architecture."
+                "Opérateur : ce qui change concrètement dans sa journée dès lundi, quels cas sont couverts ou exclus, ce qui peut encore casser et comment reprendre la main en manuel en un clic sans rien perdre.",
+                "Engineering client : les contrats d'interface versionnés, les SLO, la répartition claire de l'ownership, les runbooks de diagnostic/reprise et les actions précises attendues de leur équipe.",
+                "Security / Legal : les catégories de données touchées (notamment PII), les flux réseau, la politique de rétention et de sous-traitance (ZDR), le journal d'audit et le blast radius maximal en cas de panne ou d'erreur.",
+                "Exec : le résultat mesuré face à la baseline, l'état du calendrier, le risque résiduel et la décision précise demandée pour lever un blocage — jamais de schéma d'architecture ni de jargon d'infrastructure."
               ]
             },
             {
-              "heading": "Traiter les blocages politiques comme des risques de delivery",
+              "heading": "Rendre les blocages politiques visibles comme des risques de delivery",
               "paragraphs": [
-                "Dans un grand compte, un retard vient plus souvent d'un désaccord entre l'IT et le métier ou d'une attente de validation sécurité que d'un bug. Masquer ces blocages par diplomatie ne fait que retarder la crise jusqu'à la veille du go-live. Un FDE les rend visibles dans un tableau de risques partagé : description factuelle, impact sur le jalon, propriétaire unique et date limite."
+                "Dans une grande entreprise, un projet échoue rarement à cause d'un algorithme : il échoue à cause d'une attente de 3 semaines sur un groupe Entra ID, d'un désaccord entre l'IT centrale et la filiale, ou d'un RSSI consulté trop tard. Le pire réflexe est de cacher ces blocages pour « ne pas faire de vagues » ou de promettre à la place d'une équipe cliente que vous ne contrôlez pas.",
+                "La posture senior consiste à inscrire chaque blocage dans un tableau de risques partagé, factuel et neutre : description précise du blocage, impact exact en jours sur le jalon pilote, propriétaire unique nommé et date limite de décision. Le blocage cesse d'être un conflit interpersonnel pour devenir un arbitrage de gestion de projet."
               ],
               "example": {
-                "title": "Exemple de point Exec en 4 lignes",
-                "body": "« Pilote Filiale Est : 5/5 opérateurs actifs, temps médian passé de 6m30 à 2m45 sur 320 factures (0 erreur critique). Risque actif : l'équipe IAM n'a pas encore provisionné le groupe Entra ID pour la cohorte élargie (décalage estimé : +10 jours). Décision demandée : valider la priorité avec le Directeur IT avant jeudi 16 h pour tenir le jalon S3. »"
+                "title": "Exemple de synthèse Exec en 4 lignes (zéro jargon technique)",
+                "body": "« Pilote Filiale Est (Semaine 2) : 5/5 opérateurs actifs, temps médian passé de 6m30 à 2m45 sur 320 factures (0 erreur critique, 14 dossiers basculés proprement en manuel). Risque actif : l'équipe IAM n'a pas encore provisionné le groupe Entra ID pour ouvrir aux 20 opérateurs suivants (impact : +10 jours sur le jalon S3). Décision demandée : confirmer la priorité avec le Directeur IT avant jeudi 16 h. »"
               }
+            },
+            {
+              "heading": "Séquence opérationnelle de lancement : J-1, Jour J et J+7",
+              "paragraphs": [
+                "Un lancement serein repose sur une chorégraphie courte et répétée d'un client à l'autre plutôt que sur l'improvisation de dernière minute. À **J-1**, on vérifie la checklist de sûreté : suppression de tous les comptes de test, validation du SSO sur un compte opérateur réel, test chronométré du kill switch et du rollback en pré-production, et vérification que les alertes arrivent bien sur le bon canal avec lien vers le runbook.",
+                "Le **Jour J**, l'ouverture se fait le matin (jamais un vendredi après-midi) sur la cohorte pilote de 3 à 5 opérateurs. Le FDE reste disponible en direct pendant les quatre premières heures pour observer les premiers dossiers réels, vérifier les traces OpenTelemetry et ajuster immédiatement un libellé confus ou un filtre manquant.",
+                "À **J+7**, un point factuel de 20 minutes réunit opérateurs et sponsor autour du tableau de bord métier : adoption réelle face à la cible, top 3 des motifs de rejet ou de bascule manuelle, et décision explicite d'élargir la cohorte ou de corriger d'abord un irritant bloquant. Sans ce rituel hebdomadaire pendant les trois premières semaines, les micro-frictions s'accumulent en silence jusqu'au décrochage complet des utilisateurs et à l'abandon discret de l'outil au profit des anciens tableurs."
+              ]
             }
           ],
           "callout": "Sans instrumentation métier en production, il est impossible de prouver la valeur à l'Exec lors du point de renouvellement.",
@@ -484,25 +568,43 @@ window.FDE_DATA = {
           "code": "F2.4",
           "title": "Retour plateforme vs dette assumée (Jour 3 — Après-midi)",
           "paragraphs": [
-            "La boucle FDE ne se ferme jamais à la mise en production : elle se ferme quand ce qui a été appris sur le terrain est trié et capitalisé. Sans cette étape, chaque nouveau client exige exactement le même effort d'ingénierie que le premier, et le modèle économique de l'éditeur s'effondre sous le poids des exceptions.",
-            "À la clôture d'un wedge, le FDE réalise un audit lucide de tout ce qu'il a dû construire ou contourner, et classe chaque brique en deux catégories nettes : ce qui doit revenir dans le produit core, et ce qui reste spécifique au compte."
+            "La boucle FDE ne se ferme jamais le jour de la mise en production : elle se ferme quand tout ce qui a été découvert, construit et contourné sur le terrain est trié, chiffré et capitalisé. Sans cette discipline de clôture, chaque nouveau client exige exactement le même effort d'ingénierie que le premier, la marge de l'éditeur se dégrade vers celle d'une ESN, et l'équipe terrain finit immobilisée dans la maintenance perpétuelle d'anciens comptes.",
+            "Trente à quarante-cinq jours après l'ouverture pilote — une fois les métriques d'adoption stabilisées en production — le FDE mène un audit lucide de son déploiement pour arbitrer deux questions indissociables : qu'est-ce qui doit entrer dans le produit core, et qu'est-ce qui reste spécifique au client ?"
           ],
           "sections": [
             {
-              "heading": "Convaincre l'équipe Produit avec des faits, pas avec l'urgence",
+              "heading": "Bâtir un dossier de retour plateforme que le PM peut arbitrer",
               "paragraphs": [
-                "Les Product Managers reçoivent des dizaines de demandes par semaine et protègent leur roadmap. Arriver en disant « le client X exige cette fonctionnalité » échoue presque toujours. Ce qui fait basculer une priorisation, c'est un dossier court et chiffré : sur combien de comptes existants ou en pipe ce problème réapparaît, combien de jours FDE ont été consommés pour le contourner, et quel contrat d'interface propre a déjà fait ses preuves en production."
+                "Les Product Managers sont sollicités en permanence et doivent protéger leur roadmap contre les demandes isolées. Arriver en réunion avec un argument émotionnel (« le client X est furieux, il faut coder ça au prochain sprint ») échoue presque toujours — et c'est sain. Pour faire entrer une brique terrain dans le produit core, le FDE parle la langue de l'investissement produit : récurrence, coût évité et surface d'interface éprouvée.",
+                "Un bon dossier de retour plateforme tient sur une page structurée autour de quatre faits vérifiables : (1) la récurrence mesurée (sur combien de comptes signés ou en pipe ce besoin exact réapparaît ?), (2) le coût chiffré de l'inaction (combien de jours FDE consommés sur ce déploiement et projetés sur les 12 prochains mois si la brique reste custom ?), (3) le contrat d'interface déjà validé sur des données réelles en production, et (4) les particularités locales explicitement laissées hors du core pour garder l'abstraction propre."
               ]
             },
             {
-              "heading": "Assumer et borner la dette custom",
+              "heading": "Assumer, isoler et chiffrer la dette custom",
               "paragraphs": [
-                "Tout ne doit pas entrer dans le produit core. Un mapping de 12 codes analytiques propres à un ERP maison des années 1990 n'a rien à faire dans la plateforme générique. Le FDE assume ce caractère custom par écrit (via un ADR) : pourquoi cette brique reste isolée, combien coûte sa maintenance annuelle, comment elle est isolée pour ne pas bloquer les mises à jour du produit, et qui en hérite après la passation."
+                "Tout ce qui a été développé chez un client ne mérite pas d'entrer dans la plateforme. Un mapping de 12 codes analytiques hérités d'un ERP maison des années 1990 ou une règle de validation liée à un accord d'entreprise local polluerait le produit générique s'il y était intégré. L'erreur n'est pas de livrer ce code spécifique quand le wedge le justifie : l'erreur est de le dissimuler dans un dépôt privé sans propriétaire ni budget de maintenance.",
+                "Chaque élément qui reste custom fait l'objet d'un ADR (Architecture Decision Record) court précisant : pourquoi il n'est pas généralisable, comment il est isolé à la périphérie du produit (fichier de configuration versionné, adaptateur externe, webhook) pour ne jamais bloquer les montées de version du core, son coût annuel estimé de maintien, et qui en assume la responsabilité après la passation."
+              ]
+            },
+            {
+              "heading": "Clôturer proprement la mission et organiser sa sortie",
+              "paragraphs": [
+                "Un héros ponctuel qui reste indispensable au client six mois après le lancement a échoué à rendre son système opérable. La sortie du FDE s'organise méthodiquement : transfert des runbooks à l'Engineering client et au Support éditeur avec un exercice réel de diagnostic et de rollback, partage des tableaux de bord d'adoption avec le TAM pour le suivi trimestriel, et validation écrite avec le sponsor Exec du passage en mode RUN.",
+                "Ce rituel protège à la fois le client (qui ne dépend plus d'une personne unique) et l'éditeur (qui récupère sa capacité FDE pour ouvrir le prochain déploiement à moindre coût grâce aux briques capitalisées)."
               ],
               "example": {
-                "title": "Tri de fin de mission — Exemple concret",
-                "body": "Remonte dans le core : le module de quarantaine sur dérive de schéma SFTP et le masquage déterministe de RIB avant appel LLM (récurrent sur 4 clients industriels, 15 jours FDE économisés par déploiement). Reste custom et documenté : le script de correspondance des 12 codes analytiques Filiale Est (isolé en fichier de configuration versionné, maintenu par l'IT client)."
+                "title": "Tri de fin de mission — Exemple complet",
+                "body": "Briques remontées dans le core : (1) connecteur SFTP idempotent avec quarantaine sur dérive de schéma et (2) module de masquage déterministe de RIB/PII avant appel LLM — récurrents sur 4 comptes industriels, 15 jours FDE économisés par nouveau client, contrats déjà validés en prod. Briques assumées en custom : mapping des 12 codes analytiques Filiale Est — isolé dans un fichier JSON versionné hors du code core, coût annuel estimé à 1 jour, transféré à l'IT client avec runbook validé."
               }
+            },
+            {
+              "heading": "Structure d'un ADR de dette custom et revue produit trimestrielle",
+              "paragraphs": [
+                "Pour qu'aucun one-off ne devienne une bombe oubliée, chaque brique custom s'accompagne d'un ADR standardisé de vingt lignes comprenant : le contexte métier précis qui a imposé l'exception, les alternatives produit envisagées et pourquoi elles ne couvraient pas le besoin, le mécanisme d'isolation technique (aucune modification directe du code core, couplage uniquement par API publique ou fichier de configuration), le coût estimé de maintien annuel en jours-ingénieur, la date de réévaluation à 6 mois et le nom du propriétaire côté client ou support.",
+                "Côté éditeur, la boucle de retour plateforme ne tient que si elle dispose d'un rituel dédié : une revue mensuelle ou trimestrielle réunissant Lead FDE, Product Management et Staff SWE Produit. On y examine trois sujets concrets : les frictions d'intégration qui ont coûté le plus de jours sur les derniers déploiements, les briques terrain déjà matures prêtes à être absorbées dans la roadmap du trimestre suivant, et les anciens scripts custom qui peuvent enfin être supprimés grâce aux nouvelles capacités natives du produit.",
+                "Enfin, mesurez l'effet levier réel de cette discipline d'un trimestre à l'autre : le délai médian entre la signature d'un nouveau compte et sa première mise en production pilote doit baisser progressivement. Si le temps d'atterrissage du dixième client reste identique à celui du premier, le retour plateforme est resté théorique et la dette custom finira par absorber toute la marge de l'éditeur. C'est cette boucle de rétroaction disciplinée — et non le nombre de clients déployés dans l'urgence — qui transforme une équipe FDE en véritable accélérateur de valeur produit.",
+                "Lors de la revue de clôture, l'ingénieur documente aussi les « faux bons généralisables » : des idées qui paraissaient universelles pendant le déploiement mais qui se sont révélées propres à l'organisation interne d'un seul client. Écarter explicitement ces fausses généralisations protège la simplicité du produit core autant que l'ajout des bonnes abstractions, et évite d'introduire des options de configuration inutilisées qui complexifient durablement l'interface, les tests automatisés et la maintenance de la plateforme."
+              ]
             }
           ],
           "callout": "Pas de héros ponctuel : résoudre un problème client en silence sans capitaliser est une victoire locale et une défaite organisationnelle.",
@@ -697,26 +799,45 @@ window.FDE_DATA = {
           "code": "M1 (S1-S2)",
           "title": "Cadrage opérationnel et Wedge sous contrainte",
           "paragraphs": [
-            "Un cahier des charges (RFP) de 20 pages est presque toujours un piège : il mélange des compromis politiques internes au client, des solutions techniques prématurées (« déployer un agent autonome sur Kafka ») et des hypothèses jamais vérifiées sur la qualité des données. Le premier réflexe d'un FDE confirmé est de déconstruire ce document pour retrouver la décision métier élémentaire.",
-            "Avant de concevoir la moindre architecture, six questions doivent recevoir une réponse concrète : qui agit réellement, sur quelles données, quelle décision est prise, quel est le coût d'une erreur (faux positif vs faux négatif), dans quel délai la décision doit tomber, et quel est l'incentive réel de l'opérateur qui va utiliser l'outil."
+            "Un cahier des charges (RFP) de vingt pages est presque toujours un piège. Il a rarement été rédigé par les personnes qui exécutent le travail au quotidien : il empile des compromis politiques entre plusieurs directions, des solutions techniques prématurées (« déployer un agent autonome branché sur Kafka ») et des hypothèses jamais vérifiées sur la propreté des données. Un ingénieur qui répond docilement aux 120 exigences d'un RFP s'enferme presque toujours dans un projet tunnel de neuf mois qui finit rejeté par les opérateurs le jour de l'ouverture.",
+            "Le premier réflexe d'un ingénieur déployé confirmé est de déconstruire le cahier des charges pour retrouver la décision métier élémentaire. Avant d'esquisser la moindre architecture ou de choisir un outil, six questions doivent recevoir une réponse observée sur le terrain : qui agit réellement au quotidien, sur quelles données, quelle décision est prise, quel est le coût asymétrique d'une erreur (faux positif vs faux négatif), dans quel délai la décision doit tomber, et quel est l'incentive réel de l'opérateur qui va utiliser le système."
           ],
           "sections": [
             {
-              "heading": "Déconstruire un RFP en 48 heures",
+              "heading": "Déconstruire un RFP en 48 heures : observation silencieuse et profilage brut",
               "paragraphs": [
-                "Plutôt que de répondre ligne par ligne aux 120 exigences du cahier des charges, on isole la boucle de valeur centrale : où le temps est-il perdu ou le risque financier concentré ? On demande ensuite deux accès immédiats : 2 heures d'observation sur le poste d'un opérateur et un échantillon brut (non nettoyé) de 500 à 1 000 enregistrements réels.",
-                "Cet échantillon passé dans DuckDB ou PostgreSQL révèle en une heure ce que dix réunions ne disent jamais : taux de valeurs nulles, doublons silencieux, champs texte libre utilisés comme fourre-tout et écarts entre les référentiels."
+                "Plutôt que d'enchaîner des ateliers de spécification théoriques pendant trois semaines, le FDE négocie deux accès concrets dès le Jour 1 : deux heures d'observation silencieuse derrière deux opérateurs en poste, et un export brut (non nettoyé, non filtré par l'IT) de 500 à 2 000 enregistrements réels. L'observation met en lumière les contournements invisibles dans les schémas officiels : les classeurs Excel locaux qui servent de table de correspondance, les validations informelles sur Teams ou Slack, et les cas d'exception que le management croit marginaux mais qui absorbent en réalité 30 % du temps de travail.",
+                "L'export brut, inspecté en une heure avec DuckDB ou PostgreSQL, fournit la vérité statistique : taux de valeurs nulles sur les clés de jointure, taux de doublons, formats numériques et dates incohérents, champs texte libre utilisés comme fourre-tout et décalage réel de fraîcheur entre les systèmes. En quarante-huit heures, vous disposez d'une vision factuelle du terrain souvent plus précise que celle des auteurs du RFP."
               ]
             },
             {
-              "heading": "Poser la baseline, le seuil Go et le contrat d'invalidité",
+              "heading": "Poser les trois chiffres non négociables avant la première ligne de code",
               "paragraphs": [
-                "Le cadrage s'achève par un document court (1 à 2 pages, pas un slide deck de 40 pages) contenant trois chiffres non négociables : la baseline mesurée aujourd'hui, le seuil « assez bon pour déployer » qui déclenche le passage en pilote, et la condition d'arrêt qui prouverait en deux semaines que l'hypothèse est fausse.",
-                "Toute zone d'ombre est classée explicitement : fait observé, inférence, hypothèse ou inconnu. Si un inconnu bloque le design (par exemple le modèle de droits), on pose une question unique et précise ; sinon on avance avec une hypothèse datée et ce qui l'invaliderait."
+                "Un cadrage exploitable tient en une à deux pages de prose directe — jamais une présentation commerciale de quarante slides. Trois repères chiffrés doivent exister noir sur blanc avant tout développement : premièrement la **baseline** mesurée aujourd'hui (temps médian par dossier, taux d'erreur, volume quotidien, coût de reprise) ; deuxièmement le **seuil « assez bon pour déployer »** (le niveau minimal à partir duquel le pilote apporte un gain net sans dégrader le risque métier) ; troisièmement la **condition d'échec** (le signal qui prouverait au bout de deux semaines de pilote que notre hypothèse est fausse et qu'il faut recadrer ou arrêter).",
+                "Chaque affirmation du cadrage porte un statut explicite : fait observé, inférence, hypothèse ou inconnu. Cette hygiène intellectuelle évite les malentendus coûteux. Si un inconnu bloque la conception (par exemple l'existence d'un contrôle d'accès par filiale sur l'API ERP), on pose une question unique et précise au propriétaire identifié ; sinon on avance avec une hypothèse écrite et le test concret qui l'invaliderait."
+              ]
+            },
+            {
+              "heading": "Tracer la ligne DEDANS / DEHORS et vérifier les incentives opérateurs",
+              "paragraphs": [
+                "Un wedge réussi isole une seule boucle complète de valeur livrable en deux à quatre semaines : entrée réelle, action ou suggestion vérifiable, mesure en production, itération. La colonne DEHORS est votre meilleure protection technique et politique : en nommant explicitement ce qui est exclu de la V1 (les quatre autres filiales, les écritures financières irréversibles, les intégrations secondaires), vous neutralisez le glissement de périmètre lorsqu'un sponsor enthousiaste réclame tout avant le comité de vendredi.",
+                "Analysez systématiquement l'incentive de l'opérateur. Si votre outil réduit son temps de saisie de 30 % mais l'expose personnellement à des erreurs opaques qu'il ne peut ni vérifier ni corriger en un clic, il le contournera dès la première semaine. Un bon cadrage aligne simultanément le gain de temps quotidien de l'opérateur, la maîtrise du risque pour le RSSI et la preuve d'impact pour le sponsor Exec."
+              ],
+              "bullets": [
+                "Système de record identifié explicitement : quelle base fait foi légalement et financièrement en cas de divergence ?",
+                "Asymétrie d'erreur chiffrée : combien coûte un faux positif (erreur silencieuse) par rapport à un faux négatif (escalade manuelle) ?",
+                "Propriétaire unique et date limite associés à chaque dépendance client (accès IAM, export ERP, constitution de la cohorte pilote)."
+              ]
+            },
+            {
+              "heading": "Conduire la revue de cadrage et obtenir le Go explicite",
+              "paragraphs": [
+                "Le cadrage ne reste jamais dans un dossier privé : il fait l'objet d'une revue de 30 minutes réunissant le sponsor métier, le responsable Engineering client et un représentant sécurité si des données sensibles sont touchées. L'objectif n'est pas d'obtenir un accord mou sur des intentions, mais une validation explicite sur quatre points : le périmètre DEDANS/DEHORS, la baseline et la métrique cible, les dépendances attendues côté client, et la date de revue pilote à S+3.",
+                "Un bon test de maturité de votre cadrage consiste à vérifier si un autre ingénieur pourrait reprendre le dossier demain matin sans vous appeler : les sources de données sont nommées, le système de record est sans ambiguïté, les hypothèses non vérifiées portent une date de levée de doute et chaque blocage potentiel a un propriétaire unique. Si l'un de ces quatre éléments manque, le cadrage n'est pas terminé."
               ],
               "example": {
-                "title": "Lab S2 — Recadrage d'un RFP",
-                "body": "Face à un RFP de 20 pages demandant un portail multi-entités connecté à 4 ERP, l'exercice consiste à rédiger en 1 page le wedge livrable en 3 semaines (1 entité, 1 source, 1 métrique), la liste explicite de ce qui est DEHORS, et les 3 risques clients datés avec un propriétaire unique par risque."
+                "title": "Lab S2 — Recadrage d'un RFP de 20 pages en wedge de 3 semaines",
+                "body": "Contexte : un groupe industriel publie un RFP demandant une plateforme groupe connectée à 4 ERP pour automatiser 100 % des rapprochements et paiements fournisseurs. Livrable attendu en 48 h : une note d'une page ramenant la V1 à un wedge de 3 semaines (1 filiale, 200 factures/jour, validation humaine > 5 000 EUR, zéro paiement automatique), une colonne DEHORS assumée, le profilage DuckDB sur 500 factures brutes (doublons, scans, nulls) et un tableau de 3 risques datés avec un propriétaire unique par risque."
               }
             }
           ],
@@ -728,27 +849,53 @@ window.FDE_DATA = {
           "code": "M2 (S3-S5)",
           "title": "Intégration en milieu hostile",
           "paragraphs": [
-            "En production chez un client réel, les systèmes sources ne respectent presque jamais les contrats théoriques : pagination incohérente, rate limits non documentés qui renvoient du HTTP 500 au lieu de 429, fuseaux horaires mélangés, données personnelles (PII) glissées dans des champs « commentaires » et colonnes renommées sans préavis lors d'une mise à jour nocturne.",
-            "L'ingénieur apprend à concevoir des connecteurs défensifs qui partent du principe que la source finira par mentir, ralentir ou dupliquer ses événements."
+            "En mission terrain, les systèmes d'information clients ne respectent presque jamais les contrats propres des manuels d'ingénierie. Les APIs sont mal documentées ou paginées par offset instable qui saute des lignes lors des insertions concurrentes, les rate limits non documentés renvoient du HTTP 500 au lieu de 429, les fuseaux horaires se mélangent entre UTC et heure locale, des données personnelles (PII) se glissent dans des champs « commentaires », et une mise à jour nocturne de l'ERP renomme silencieusement une colonne sans prévenir personne.",
+            "L'ingénieur déployé conçoit donc des connecteurs défensifs. Son postulat opérationnel est invariable : toute source externe finira par mentir, ralentir, dupliquer ses événements ou changer de format. L'intégration doit absorber ces chocs sans jamais corrompre le système de record ni perdre silencieusement une donnée métier."
           ],
           "sections": [
             {
-              "heading": "Connecteurs défensifs : validation, quarantaine et reprise",
+              "heading": "Explorer le réel avant de coder : Postman, Bruno, curl et payloads bruts",
               "paragraphs": [
-                "Chaque frontière d'entrée impose une validation de schéma stricte (OpenAPI, JSON Schema, Pydantic, Pandera). La question clé face à une ligne invalide n'est jamais « comment la faire passer quand même », mais « faut-il isoler cette ligne en quarantaine ou rejeter tout le lot ? ». Sur des factures indépendantes, la quarantaine partielle évite de bloquer 9 985 lignes propres à cause de 15 lignes corrompues ; sur une balance comptable, l'intégrité atomique impose de stopper le lot entier.",
-                "Côté appels sortants, les retries doivent toujours combiner backoff exponentiel avec jitter, timeouts bornés, dead-letter queue (SQS, Temporal, Celery) et clés d'idempotence pour qu'un timeout réseau ne se transforme jamais en double écriture."
+                "La règle numéro un de l'intégration terrain est de ne jamais faire confiance à une documentation Swagger ou OpenAPI sans l'avoir confrontée à l'environnement réel du client. Dès le Jour 1 technique, on rejoue les appels critiques (authentification, pagination complète, filtres de date, cas d'erreur, reprise après timeout) avec curl, Bruno ou Postman sur les vraies données de pré-production.",
+                "On mesure les temps de réponse réels, on repère les champs optionnels qui deviennent `null` ou changent de type (chaîne vs nombre), et on consigne les bizarreries dans un contrat d'interface versionné partagé avec l'Engineering client."
+              ]
+            },
+            {
+              "heading": "Contrats d'entrée, quarantaine et choix atomique vs partiel",
+              "paragraphs": [
+                "Avant la moindre transformation métier, toute donnée entrante passe par un contrat de schéma strict (OpenAPI, JSON Schema, Pydantic, Pandera ou Great Expectations) qui contrôle les types, la non-nullité des clés, les devises, les plages de montants et la cohérence des dates.",
+                "Lorsqu'un lot de 10 000 lignes contient 15 lignes corrompues (date impossible, séparateur décimal inversé, montant multiplié par 100), deux comportements sont strictement interdits : inventer silencieusement une valeur de remplacement, ou avaler l'exception dans un bloc `try/except` muet. Le choix entre **quarantaine partielle** (les 9 985 lignes valides passent, les 15 invalides sont isolées avec lignage complet et alerte actionnable) et **rejet atomique** (tout le lot est bloqué avant écriture) dépend de la sémantique métier : dossiers indépendants -> quarantaine ; balance comptable ou écriture globale -> rejet atomique."
+              ]
+            },
+            {
+              "heading": "Idempotence, orchestrateurs durables et arbitrage batch vs stream",
+              "paragraphs": [
+                "Sur un réseau d'entreprise instable, un timeout HTTP au bout de 30 secondes ne prouve jamais que la requête a échoué : le serveur client a peut-être déjà créé la commande ou enregistré la facture. Toute écriture externe doit donc être idempotente, via une clé d'idempotence déterministe (ex. hash SHA-256 de la source + identifiant métier) ou une lecture préalable d'état. Les chaînes d'appels externes dépassant quelques secondes passent par une file ou un orchestrateur durable (SQS, Celery, Temporal) combinant backoff exponentiel avec jitter, timeouts bornés et dead-letter queue.",
+                "Sur la cadence d'ingestion, le batch borné reste le choix par défaut tant que le temps réel n'apporte pas un gain métier démontré. Un batch horaire ou quotidien avec transformations SQL versionnées et testées (dbt) est plus simple à rejouer, à auditer et à transmettre à l'Engineering client qu'un bus streaming distribué. De même, on utilise un connecteur géré (Airbyte, Fivetran) pour les SaaS standards et un script Python court et idempotent pour les APIs legacy spécifiques."
               ]
             },
             {
               "heading": "Sécurité réelle dès le Jour 1 : rien qui « reste de la démo »",
               "paragraphs": [
-                "Les raccourcis de prototype ont une fâcheuse tendance à survivre jusqu'en production : clé API stockée dans un `.env` partagé, compte de service avec droits administrateur global, absence d'isolation tenant ou logs qui impriment des payloads contenant des RIB ou des emails.",
-                "Un connecteur déployable applique le moindre privilège dès le premier commit : secrets gérés dans Vault ou Secrets Manager, authentification SSO (OIDC/SAML) intégrée tôt, règles d'autorisation centralisées (OPA ou RBAC/ABAC explicite) et journal d'audit horodaté sans fuite de PII."
+                "La majorité des failles d'intégration naissent de raccourcis de prototype jamais nettoyés : secret laissé dans un fichier `.env`, compte de service doté de droits administrateur global, absence d'isolation entre filiales ou logs applicatifs qui impriment des payloads contenant des RIB ou des emails.",
+                "Un connecteur déployable applique le moindre privilège dès le premier commit : stockage et rotation des secrets dans Vault ou AWS/GCP Secrets Manager, intégration précoce du SSO (OIDC / SAML 2.0 via Okta ou Entra ID), politiques d'autorisation centralisées et testées (OPA ou modèle RBAC/ABAC explicite), et journal d'audit horodaté expurgé de toute PII. Si un tunnel réseau (Tailscale, SSH, ngrok) est nécessaire en pré-production, il l'est uniquement avec accord sécurité écrit et démonté dès la fin du diagnostic."
               ],
               "example": {
                 "title": "Lab S5 — Survie sur deux sources volontairement cassées",
-                "body": "Le service doit synchroniser deux APIs instables simulant des incidents réels : latence erratique (200 ms à 35 s), webhooks livrés en double, disparition soudaine d'une colonne et pic de 429. La validation vérifie zéro doublon créé, zéro perte de donnée et une alerte claire identifiant la dérive de schéma."
+                "body": "Le service doit synchroniser deux APIs clients simulant un milieu hostile réel : latence erratique (200 ms à 35 s), webhooks livrés en double, disparition soudaine d'une colonne, pic de 429 non documenté et montants mal formatés. Critères de réussite : zéro doublon créé dans la cible, zéro perte de donnée, isolement propre des lignes invalides en quarantaine et alerte claire identifiant la dérive de schéma sans fuite de PII dans les logs."
               }
+            },
+            {
+              "heading": "Catalogue des pannes silencieuses à tester avant l'ouverture",
+              "paragraphs": [
+                "Les incidents les plus destructeurs en intégration ne lèvent aucune exception visible : ils laissent le pipeline tourner au vert tout en corrompant progressivement la donnée métier. Avant la mise en production, quatre modes de défaillance doivent être couverts par des tests automatisés :"
+              ],
+              "bullets": [
+                "Dérive de pagination : lorsqu'une API paginée par `offset` reçoit de nouvelles lignes pendant l'extraction, des enregistrements sont sautés ou dupliqués. Solution : pagination par curseur ou fenêtre glissante avec déduplication idempotente sur la clé métier.",
+                "Changement silencieux de fuseau horaire ou de locale : passage heure d'été/hiver ou bascule du séparateur décimal `,` vs `.` dans un export ERP. Solution : normalisation explicite en UTC et contrôle de bornes métier (ex. variation anormale de montant > 10x).",
+                "Doublons de webhooks et désordre d'événements : un événement `updated` qui arrive avant `created`, ou deux fois de suite. Solution : table d'événements traités (idempotency store) et comparaison sur le numéro de version ou l'horodatage source.",
+                "Fuite de PII dans les champs texte libre : numéro de carte, RIB ou email saisis par un opérateur dans un champ « commentaire ». Solution : filtrage déterministe (Presidio / regex) avant stockage de logs, analytics ou appel vers un service tiers, complété par des tests automatisés de non-régression sur des échantillons réels anonymisés."
+              ]
             }
           ],
           "callout": "Un connecteur qui échoue silencieusement est pire qu'un connecteur qui s'arrête bruyamment : il corrompt la confiance métier.",
@@ -759,27 +906,50 @@ window.FDE_DATA = {
           "code": "M3 (S6-S7)",
           "title": "Design déployable et sûreté opérationnelle",
           "paragraphs": [
-            "La différence entre un prototype et un système opéré ne se mesure pas quand tout va bien : elle se mesure un vendredi à 17 h quand une dépendance externe tombe ou qu'un opérateur signale une anomalie sur un dossier sensible. Le design reste volontairement minimal — pas de microservices gratuits ni de complexité prématurée — mais équipé de garde-fous industriels.",
-            "L'architecture minimale qui tient les contraintes gagne toujours sur l'architecture « moderne » que personne chez le client ne saura déboguer après votre départ."
+            "La frontière entre un prototype brillant et un système réellement opéré ne se voit jamais lors d'une démonstration : elle apparaît un vendredi à 17 h lorsqu'une dépendance externe ralentit, qu'un format de fichier dérive ou qu'un opérateur signale une anomalie sur un dossier prioritaire. Un design déployable reste volontairement minimal — aucun microservice superflu, aucune abstraction spéculative — mais doté de tous les garde-fous nécessaires pour encaisser une panne sans perdre de données ni rompre la confiance du client.",
+            "L'architecture la plus simple qui tient les contraintes métier, sécurité et latence gagne toujours sur un montage sophistiqué que personne chez le client ne saura exploiter trois mois après votre départ."
           ],
           "sections": [
             {
-              "heading": "SLO pragmatiques, alertes actionnables et déploiement progressif",
+              "heading": "SLO pragmatiques, traces de bout en bout et alertes sans bruit",
               "paragraphs": [
-                "On ne définit pas 30 alertes qui finissent en sourdine dans Slack : on définit quelques SLO directement liés à la promesse métier (fraîcheur des données, taux de succès d'ingestion, latence des écrans opérateurs) et des alertes qui pointent toutes vers une action claire dans un runbook.",
-                "L'ouverture se fait toujours par paliers : cohorte pilote de 3 à 5 opérateurs derrière un feature flag (LaunchDarkly, Unleash ou table de config simple), avec un kill switch capable de couper l'automatisation en quelques secondes sans redéployer. Les flags temporaires de déploiement ont une date de suppression pour ne pas accumuler de code mort."
+                "L'observabilité en mission FDE vise la vitesse de diagnostic, pas l'accumulation de tableaux de bord inutilisés. Avec OpenTelemetry, on propage un identifiant de corrélation unique de l'interface opérateur jusqu'au backend, aux appels LLM éventuels et aux APIs client, tout en filtrant strictement les PII et les secrets. Sentry capture les exceptions frontend et backend avec contexte reproductible pour voir immédiatement ce qui casse réellement dans la journée d'un opérateur.",
+                "Dans Datadog ou Grafana/Prometheus, on définit trois à cinq SLO directement ancrés dans la promesse métier : fraîcheur maximale des données, taux d'ingestion propre, latence P95 des actions opérateurs et taux de rejet métier. Chaque alerte qui notifie un humain doit être actionnable et pointer vers une procédure précise dans un runbook : une alerte bruyante qui sonne cinq fois par jour sans action associée finit systématiquement en sourdine."
               ]
             },
             {
-              "heading": "Concevoir pour l'opérateur et tester le rollback avant le go-live",
+              "heading": "Déploiement progressif, kill switch et hygiène des feature flags",
               "paragraphs": [
-                "L'interface opérateur fait partie intégrante de la sûreté : elle gère proprement les états vides, explique les erreurs en français clair (jamais un code interne opaque), affiche les sources et permet de basculer un cas complexe en traitement manuel avec piste d'audit.",
-                "Enfin, un rollback qui n'a été écrit que sur un wiki n'existe pas. Avant l'ouverture pilote, l'équipe exécute réellement la procédure de retour arrière en pré-production (Docker/Terraform/CI reproductible, zéro bricolage SSH en prod) et chronomètre le temps de reprise."
+                "Une automatisation ne s'ouvre jamais en « big bang » sur l'ensemble d'une entreprise. Le lancement suit une montée en charge contrôlée par feature flags (LaunchDarkly, Unleash ou table de configuration dynamique) : d'abord une cohorte pilote de 3 à 5 opérateurs sur 10 % du volume, puis élargissement conditionné par les métriques observées en production.",
+                "Un vrai **kill switch** coupe l'automatisation ou l'écriture externe en quelques secondes sans nécessiter de redéploiement CI/CD, tout en routant proprement les dossiers entrants vers une file de reprise manuelle sans perte. À l'inverse des kill switches permanents voulus, chaque feature flag de déploiement doit porter une date d'expiration : laisser traîner des flags obsolètes pendant six mois double les chemins d'exécution à tester et crée des comportements imprévisibles lors des incidents."
+              ]
+            },
+            {
+              "heading": "Interfaces opérateurs résilientes : états vides, erreurs et piste d'audit",
+              "paragraphs": [
+                "La sûreté opérationnelle se joue autant dans l'interface utilisateur que dans le backend. Un opérateur qui rencontre un écran blanc, un spinner infini ou un message « Erreur 500 interne » perd confiance et revient définitivement à son tableur. L'interface doit gérer proprement les états vides, traduire les erreurs en français métier clair, afficher la source exacte de chaque valeur proposée et offrir une bascule manuelle propre.",
+                "Toute action métier (validation, correction, rejet, bascule manuelle) est enregistrée dans un journal d'audit horodaté indiquant qui a agi, sur quel dossier, avec quelle valeur avant/après et quel motif. Cette piste d'audit rassure simultanément l'opérateur, le commissaire aux comptes et le RSSI."
+              ]
+            },
+            {
+              "heading": "Déploiement reproductible et rollback réellement testé",
+              "paragraphs": [
+                "Aucune modification manuelle en SSH sur un serveur de production (configuration drift) n'est tolérée : tout passe par des artefacts reproductibles et versionnés (Docker, Terraform, GitHub Actions), y compris dans un VPC ou un environnement on-premise client.",
+                "Enfin, un rollback qui n'existe que dans un document Confluence n'existe pas. Avant l'ouverture pilote, l'équipe exécute réellement la procédure de retour arrière en pré-production et chronomètre le temps de reprise complet — schéma de base de données compris (migrations rétrocompatibles expand-and-contract)."
               ],
               "example": {
                 "title": "Lab S7 — Mise en prod progressive sous injection de pannes",
-                "body": "Ouverture d'une nouvelle règle de routage sur 10 % du trafic, injection en direct d'une corruption de payload amont, déclenchement du kill switch en moins de 60 secondes, isolement des dossiers touchés et rétablissement sans perte de données ni coupure de l'interface opérateur."
+                "body": "Scénario : ouverture d'une nouvelle règle de routage sur 10 % du trafic pilote. À T+15 min, injection en direct d'une corruption de payload amont menaçant de fausser les montants. Exercice chronométré : détection via alerte SLO, activation du kill switch en moins de 60 secondes, mise en quarantaine des dossiers impactés, message clair aux opérateurs sur la procédure manuelle, puis déploiement d'un correctif couvert par test de non-régression avant réouverture."
               }
+            },
+            {
+              "heading": "Anatomie d'un runbook utile un vendredi à 17 h",
+              "paragraphs": [
+                "Un runbook de 40 pages n'est jamais lu en situation d'incident. Un runbook opérationnel tient en une à deux pages par composant critique et répond immédiatement à cinq questions dans l'ordre exact où l'ingénieur d'astreinte les rencontre : quel est le symptôme visible (alerte précise ou comportement opérateur) ? Quel est l'impact métier immédiat et faut-il activer le kill switch ? Quelles trois commandes ou requêtes permettent d'identifier la cause racine en moins de cinq minutes ? Quelle est la procédure exacte de contournement ou de rollback ? Qui prévenir (canal opérateur, Engineering client, RSSI si fuite suspectée) ?",
+                "Pour valider la qualité d'un runbook, faites-le exécuter avant la passation par un ingénieur qui n'a pas écrit le code : chaque étape où il hésite ou doit vous poser une question orale révèle un angle mort à corriger immédiatement. C'est cette discipline qui garantit qu'un système survit au départ du FDE qui l'a construit.",
+                "En complément du runbook, formalisez un budget d'erreur simple avec l'Engineering client : combien d'incidents mineurs ou de minutes d'indisponibilité tolère-t-on par mois avant de geler les nouvelles évolutions pour investir uniquement dans la fiabilité ? Sans ce contrat explicite, la pression pour livrer de nouvelles fonctionnalités finit toujours par passer devant la stabilisation, jusqu'au jour où une panne majeure bloque toute l'équipe métier pendant une journée entière et ruine des mois de confiance patiemment construite.",
+                "Enfin, prévoyez dès le départ un exercice de simulation de panne trimestriel (game day léger de 30 minutes en pré-production) avec l'équipe qui héritera de l'exploitation : couper volontairement l'API source, vérifier le déclenchement de l'alerte, activer le kill switch, contrôler la reprise propre des dossiers mis en quarantaine et consigner les écarts de procédure directement dans le runbook partagé avant la fin de la séance de travail."
+              ]
             }
           ],
           "callout": "Un rollback non testé avant la mise en production n'existe pas.",
@@ -790,34 +960,51 @@ window.FDE_DATA = {
           "code": "M4 (S8-S9)",
           "title": "IA, RAG et Agents sous contrôle",
           "paragraphs": [
-            "Sur les projets IA, la discipline FDE consiste à résister au culte de la nouveauté : l'IA n'est déployée que lorsqu'elle bat une approche déterministe sur une tâche bornée, évaluable et rentable en coût/latence. Si une expression régulière, un arbre de règles ou une requête SQL résout 95 % du problème de façon prévisible, un LLM n'a rien à faire là.",
-            "Quand le langage naturel ou des documents non structurés justifient réellement un modèle, l'ingénierie commence par l'évaluation et les garde-fous, jamais par l'optimisation de prompt au feeling."
+            "Sur les projets d'intelligence artificielle, la discipline FDE consiste d'abord à résister au culte de la nouveauté : l'IA n'est déployée que lorsqu'elle bat de façon mesurable une approche déterministe sur une tâche bornée, évaluable et rentable en coût comme en latence. Si une expression régulière, un parseur structuré, une table de règles ou une requête SQL résout 95 % du problème de manière prévisible, introduire un LLM n'ajoute que de la variabilité, de la latence et une facture récurrente.",
+            "Lorsque le langage naturel, les documents hétérogènes ou les cas flous justifient réellement un modèle, l'ingénierie commence par la mesure et les garde-fous — jamais par l'ajustement de prompts au jugé sur trois exemples favorables."
           ],
           "sections": [
             {
-              "heading": "Eval avant prompt et rejet des benchmarks publics",
+              "heading": "Eval avant prompt : construire un golden dataset et rejeter les benchmarks publics",
               "paragraphs": [
-                "Un score public sur MMLU ou un classement généraliste ne prouve rien sur les factures scannées ou les tickets support remplis d'acronymes internes d'un client. Avant de choisir un modèle ou d'affiner un prompt, le FDE assemble un golden dataset de 50 à 150 cas réels couvrant les cas nominaux, les cas limites et les pièges connus, puis automatise les tests de non-régression en CI (Promptfoo, Pytest, Langfuse/Braintrust).",
-                "Le fine-tuning n'est envisagé qu'après avoir épuisé la qualité des données en entrée, le chunking, les outils déterministes et l'évaluation. Fine-tuner un modèle sur un mauvais pipeline de données ajoute du lock-in et un coût de maintenance sans résoudre la cause racine."
+                "Un score public sur MMLU, GPQA ou un classement généraliste ne prouve strictement rien sur les factures scannées, les contrats fournisseurs ou les tickets support pleins d'acronymes internes d'un client réel. Avant de choisir un modèle ou d'optimiser le moindre prompt, le FDE constitue un **golden dataset** versionné de 50 à 150 cas issus de la vraie production client : cas nominaux, cas limites, documents dégradés et cas où le système doit explicitement s'abstenir.",
+                "Chaque modification de prompt, de modèle ou de prétraitement est rejouée automatiquement en CI (Promptfoo, Pytest, Langfuse, Arize Phoenix ou Braintrust) avec suivi conjoint de la qualité, de la latence P95 et du coût par dossier. On mesure toujours une **baseline déterministe** simple en regard, pour vérifier que la complexité IA gagne réellement.",
+                "Enfin, on rejette le fine-tuning tant qu'on n'a pas épuisé la qualité des données en entrée, le découpage (chunking), les outils déterministes et l'évaluation. Fine-tuner un modèle pour compenser un parseur PDF qui coupe les tableaux en deux crée du lock-in et un coût de maintenance élevé sans jamais réparer la cause racine."
               ]
             },
             {
-              "heading": "RAG industriel : récupération mesurée, recherche hybride et ACL strictes",
+              "heading": "RAG industriel : récupération mesurée, recherche hybride et ACL dures",
               "paragraphs": [
-                "« On va mettre les documents dans un vector store » est un drapeau rouge. En entreprise, un RAG fiable sépare l'évaluation de la récupération (rappel, précision des passages trouvés) de celle de la génération. Il combine presque toujours recherche lexicale exacte (BM25 pour les références produit, numéros de contrat, codes erreur) et recherche sémantique vectorielle.",
-                "Surtout, les droits d'accès (ACL) doivent être appliqués comme filtre dur au niveau de la requête de récupération, jamais confiés au prompt système. Un RAG d'entreprise doit aussi citer ses sources exactes et savoir s'abstenir quand l'information n'est pas dans les documents autorisés."
+                "La phrase « on va mettre les documents dans un vector store » est un signal d'alerte immédiat. En entreprise, un système RAG fiable découple rigoureusement deux mesures : la qualité de la récupération (rappel et précision des passages ramenés) et la qualité de la génération (fidélité aux passages, citations exactes, taux d'hallucination).",
+                "Sur des corpus métier riches en codes pièces, numéros de contrat, références réglementaires ou noms propres, la recherche purement vectorielle échoue régulièrement sur les correspondances exactes. La norme industrielle est la **recherche hybride** combinant BM25 lexical et vecteurs sémantiques, suivie d'un reranking léger lorsque le jeu d'eval prouve son gain.",
+                "Sur le plan sécurité, les droits d'accès (ACL / RBAC) s'appliquent comme filtre dur au niveau de la requête de récupération dans l'index, jamais dans le prompt système (« ne révèle pas les documents RH »). Un RAG d'entreprise doit aussi afficher des citations vérifiables pointant vers le document source et savoir s'abstenir proprement lorsque la réponse n'existe pas dans les documents autorisés."
               ]
             },
             {
               "heading": "Agents bornés, résistance à l'injection et humain dans la boucle",
               "paragraphs": [
-                "On ne déploie pas un agent autonome là où un workflow déterministe avec un ou deux appels LLM bornés suffit. Si un agent est réellement nécessaire, il reçoit le strict minimum d'outils, des permissions étroites, un plafond d'actions/itérations, des traces complètes et une validation humaine obligatoire dès qu'une action est irréversible ou financièrement sensible.",
-                "Toute donnée externe (email entrant, PDF fournisseur, page web) est considérée comme potentiellement hostile : la résistance à l'injection de prompt repose sur des contrôles déterministes hors LLM (plafonds, listes blanches, validation humaine), jamais sur une simple consigne textuelle."
+                "On ne déploie pas un agent autonome capable de choisir librement parmi dix outils là où un workflow déterministe contenant un ou deux appels LLM bornés suffit. Le workflow déterministe est plus rapide, moins cher, testable unitairement et auditable de bout en bout.",
+                "Lorsqu'un agent est réellement justifié par l'incertitude du chemin d'exécution, il est strictement encadré : jeu d'outils minimal, permissions étroites en lecture seule par défaut, plafond dur d'itérations et de coût, traces complètes de chaque appel d'outil (Langfuse/OpenTelemetry), critère d'arrêt clair, et validation humaine obligatoire dès qu'une action est irréversible ou financièrement critique.",
+                "Toute donnée externe entrant dans le contexte (email client, PDF fournisseur, page web) est traitée comme non fiable. La résistance à l'injection de prompt indirecte repose sur des contrôles déterministes hors du modèle (listes blanches d'actions, plafonds financiers, masquage PII via Presidio ou regex déterministes avant appel, et validation humaine), jamais sur la bonne volonté du prompt système."
               ],
               "example": {
-                "title": "Lab S9 — Remplacer un prototype agent fragile par un workflow évalué",
-                "body": "Un prototype multi-agents met 18 secondes à répondre, coûte 0,14 EUR par dossier et hallucine des montants sur 12 % des cas. Refonte en workflow déterministe (masquage PII + extraction structurée + recherche hybride filtrée ACL + fallback manuel) : latence divisée par 4, coût divisé par 6 et 0 régression sur le golden dataset."
+                "title": "Lab S9 — Remplacer un prototype multi-agents fragile par un workflow évalué",
+                "body": "Point de départ : un prototype multi-agents met 18 secondes à répondre, coûte 0,14 EUR par dossier, hallucine des remises sur 12 % des factures et ignore les droits par filiale. Refonte FDE en workflow hybride : masquage déterministe des RIB/PII + extraction structurée schématisée + recherche hybride BM25/vecteurs filtrée par ACL filiale + fallback manuel si confiance basse. Résultat mesuré sur un golden dataset de 100 dossiers réels : latence divisée par 4, coût divisé par 6, zéro fuite inter-filiales et zéro régression en CI."
               }
+            },
+            {
+              "heading": "Grille de métriques d'évaluation IA avant passage en production",
+              "paragraphs": [
+                "Un système IA ne passe en production que lorsque cinq indicateurs mesurés sur les vraies données du client dépassent les seuils convenus au cadrage :"
+              ],
+              "bullets": [
+                "Qualité de récupération (RAG) : rappel@k (le bon passage est-il dans les k résultats remontés ?) et zéro violation d'ACL sur un jeu de tests multi-utilisateurs.",
+                "Fidélité et abstention : taux de réponses strictement étayées par une citation vérifiable et taux d'abstention propre lorsque l'information est absente du corpus autorisé.",
+                "Précision métier sur champs critiques : taux d'erreur sur les montants, dates ou classifications comparé à la baseline déterministe et au seuil Go.",
+                "Résistance adversariale : suite de tests d'injection de prompt (instructions cachées dans un PDF ou un email) vérifiant qu'aucun outil sensible n'est déclenché hors règles.",
+                "Économie unitaire et latence : coût moyen par dossier traité et latence P95 compatibles avec le rythme de travail de l'opérateur et la marge cible du contrat.",
+                "Dérive en production (drift) : échantillonnage hebdomadaire de 20 à 30 dossiers réels annotés avec un opérateur métier pour détecter si de nouveaux formats de documents, de nouveaux fournisseurs ou une mise à jour silencieuse du modèle fournisseur dégradent la qualité au fil des semaines. Une évaluation qui ne tourne qu'une fois avant le go-live devient obsolète en deux mois et laisse les erreurs s'installer sans alerte ni visibilité côté produit, exploitation ou direction métier jusqu'à la revue trimestrielle suivante, au risque de perdre la confiance des utilisateurs."
+              ]
             }
           ],
           "callout": "Pas d'agent autonome là où un workflow déterministe avec un appel LLM borné suffit.",
@@ -828,27 +1015,46 @@ window.FDE_DATA = {
           "code": "M5 (S10-S11)",
           "title": "Parties prenantes, arbitrages et retour plateforme",
           "paragraphs": [
-            "À partir d'un certain niveau technique, la majorité des projets ne bloquent plus sur du code : ils bloquent sur des arbitrages non formulés, des peurs légitimes côté sécurité, des attentes irréalistes côté sponsor ou une friction entre le terrain et la roadmap produit. Un FDE sénior débloque par la clarté factuelle.",
-            "Savoir dire non sans casser la relation repose sur une structure simple : recommandation d'abord, faits qui la fondent, trade-off explicite (délai, risque, coût, dette, lock-in), et option alternative datée."
+            "À partir d'un certain niveau de maîtrise technique, la majorité des déploiements clients ne bloquent plus sur un bug ou un algorithme : ils bloquent sur des arbitrages non formulés, des inquiétudes légitimes du RSSI, un sponsor qui veut quadrupler le périmètre à trois jours du lancement, ou une friction chronique entre les urgences terrain et la roadmap produit. Un FDE sénior débloque ces situations par la rigueur factuelle et la clarté de sa communication.",
+            "Savoir dire non sans casser la confiance suit toujours la même structure : recommandation d'abord, faits mesurés qui la justifient, trade-off nommé explicitement (délai, risque, coût, dette, lock-in), et alternative datée conditionnée à une métrique."
           ],
           "sections": [
             {
-              "heading": "Nommer les trade-offs et refuser le « ça dépend » mou",
+              "heading": "Nommer les trade-offs et bannir le « ça dépend » mou",
               "paragraphs": [
-                "Répondre « ça dépend » en réunion laisse le client dans le flou et donne l'impression d'un manque de maîtrise. Un ingénieur terrain nomme toujours l'axe de décision et son choix par défaut : « Si l'objectif est d'ouvrir le pilote dans 3 semaines, on reste en batch quotidien idempotent ; on ne passe au streaming que si le métier prouve un gain mesurable à descendre sous 15 minutes de fraîcheur. »",
-                "De la même manière, un FDE ne promet jamais à la place du client (délai de l'équipe IAM) ni à la place de l'équipe Produit (date d'entrée dans la roadmap core). Il rend chaque dépendance explicite avec un propriétaire et une échéance."
+                "Répondre « ça dépend » en réunion devant un client ou un VP Engineering laisse l'interlocuteur dans le flou et donne l'impression d'un manque de conviction. Un ingénieur terrain nomme systématiquement l'axe de décision et son choix par défaut : « Si la priorité est d'ouvrir le pilote en trois semaines avec zéro risque d'exploitation, nous déployons un batch quotidien idempotent ; nous ne basculons sur du streaming temps réel que si le métier démontre un gain chiffré à descendre sous 15 minutes de fraîcheur. »",
+                "La même discipline s'applique aux engagements : un FDE ne promet jamais à la place du client (délai de l'équipe IAM ou disponibilité des opérateurs pilotes) ni à la place de l'équipe Produit (date d'intégration dans la roadmap core). Chaque dépendance externe est inscrite noir sur blanc dans un tableau de risques partagé (Linear/Jira) avec un propriétaire unique et une date limite."
               ]
             },
             {
-              "heading": "Passation propre et dossier de retour plateforme",
+              "heading": "Traduire un même fait technique en quatre langages sans jamais le diluer",
               "paragraphs": [
-                "La sortie d'un compte se prépare dès la mi-parcours : ADR résumant les choix structurants et la dette custom assumée, runbooks testés avec l'Engineering client, dossier de blast radius archivé avec le RSSI, et bilan chiffré pour le sponsor Exec.",
-                "Côté éditeur, le FDE présente au Product Manager une synthèse factuelle des briques candidates au produit core : nombre de comptes concernés, coût de maintien custom évité sur 12 mois, et contrat d'interface déjà validé en production."
+                "Lors d'une mise en production ou d'un incident, la pire erreur est d'envoyer un compte rendu unique à tout le monde — ou pire, de cacher un incident au sponsor sous prétexte qu'il a été corrigé en deux heures. Un FDE adapte le format à la décision que chaque public doit prendre, tout en restant 100 % cohérent sur les faits :",
+                "À l'**Opérateur**, il dit ce qui change dans sa journée, quels dossiers ont été touchés et comment reprendre la main en manuel. À l'**Engineering client**, il transmet les contrats d'interface, les logs de corrélation, les runbooks mis à jour et les prérequis attendus de leur côté. À **Security / Legal**, il fournit la fiche de blast radius, les preuves de masquage PII, les engagements ZDR et la piste d'audit. À l'**Exec**, il résume en quatre lignes l'impact métier, l'état du calendrier, le risque résiduel et la décision précise attendue."
+              ]
+            },
+            {
+              "heading": "Structurer la passation et le dossier de retour plateforme",
+              "paragraphs": [
+                "La sortie d'un compte se prépare dès la mi-parcours du pilote. Elle s'appuie sur des artefacts durables : ADR documentant les choix d'architecture et la dette custom assumée, runbooks exécutés au moins une fois par l'Engineering client et le Support éditeur, et tableaux de bord métier partagés avec le TAM.",
+                "En parallèle, pour que l'apprentissage terrain enrichisse durablement le produit core, le FDE présente au Product Manager un dossier d'une page fondé sur des chiffres : récurrence observée sur plusieurs comptes signés ou en pipe, coût annuel en jours FDE évité si la brique entre dans le core, contrat d'interface déjà éprouvé en production et périmètre custom laissé dehors."
               ],
               "example": {
-                "title": "Lab S11 — Trois arbitrages sous pression",
-                "body": "Mises en situation consécutives : (1) un RSSI qui bloque pour risque de rétention PII -> répondre par une fiche blast radius + masquage déterministe ; (2) un sponsor qui veut quadrupler le périmètre à J-2 -> protéger le wedge et conditionner la phase 2 à une métrique ; (3) un PM qui refuse un connecteur -> chiffrer la récurrence multi-comptes."
+                "title": "Lab S11 — Trois arbitrages sous pression en direct",
+                "body": "Mises en situation chronométrées : (1) un RSSI bloque le pilote à J-2 pour risque de fuite de RIB vers le LLM -> répondre sous 2 h par une fiche blast radius + masquage déterministe + ZDR + test sur échantillon anonymisé ; (2) un sponsor veut ajouter 4 filiales avant le comité de vendredi -> tenir le wedge de 1 filiale et proposer un jalon S+3 conditionné à < 1 % d'erreur ; (3) un PM refuse d'absorber un connecteur SFTP -> chiffrer la récurrence sur 4 comptes et les 15 jours FDE économisés par déploiement."
               }
+            },
+            {
+              "heading": "Formulations concrètes pour les trois conversations les plus difficiles",
+              "paragraphs": [
+                "Sur le terrain, la différence entre un blocage qui s'envenime et un arbitrage accepté tient souvent à la précision de la formulation. Voici trois structures éprouvées qui appliquent la règle « recommandation d'abord, puis faits, puis trade-off » :"
+              ],
+              "bullets": [
+                "Dire non à un sponsor Exec qui élargit le périmètre : « Je recommande de maintenir vendredi le pilote sur la Filiale Est seule avec validation humaine > 5 000 EUR. Ouvrir les 4 autres filiales cette semaine expose à des droits IAM non audités et repousserait la preuve de valeur de 3 semaines. Si la précision reste > 99 % pendant 10 jours, nous ouvrons les 4 filiales à S+3 sur un calendrier sécurisé. »",
+                "Débloquer un RSSI prudent sans passer en force : « Vous avez raison de bloquer tant que des RIB peuvent transiter vers le modèle. Voici notre proposition vérifiable cet après-midi : masquage déterministe avant appel LLM, engagement contractuel ZDR, filtrage RBAC par filiale et jeu de 20 PDF anonymisés à auditer ensemble demain à 10 h. »",
+                "Arbitrer avec un PM sceptique sur un retour plateforme : « Je ne demande pas d'absorber le mapping spécifique de ce client — il reste custom et isolé. En revanche, le mécanisme de quarantaine SFTP revient sur 4 comptes signés et nous coûte 15 jours FDE par déploiement. Voici l'interface qui tourne en prod depuis 45 jours : si le core l'intègre au trimestre prochain, on récupère 60 jours d'ingénierie terrain. »",
+                "Gérer un retard dépendant d'une équipe cliente sans créer de conflit : « Le connecteur est prêt et validé en pré-production de notre côté. L'ouverture pilote reste conditionnée à la création du groupe Entra ID par l'équipe IAM. Si le provisionnement intervient après jeudi 16 h, le jalon pilote glissera mécaniquement d'une semaine ; souhaitez-vous que nous escaladions ensemble ce point auprès de la direction IT pour protéger la date de lancement convenue ? »"
+              ]
             }
           ],
           "callout": "Ne jamais dire « ça dépend » sans nommer l'axe de décision et votre choix par défaut.",
@@ -859,26 +1065,56 @@ window.FDE_DATA = {
           "code": "Phase B (M4-M18)",
           "title": "Passage au niveau Sénior : les 4 preuves terrain",
           "paragraphs": [
-            "Aucune formation théorique, aucun QCM ni aucune simulation en laboratoire ne fabrique un ingénieur déployé sénior. Les 12 semaines de Phase A rendent un ingénieur logiciel autonome sur un déploiement complexe en milieu dégradé. La séniorité réelle se prouve ensuite en mission, entre le 4e et le 18e mois, face à de vrais utilisateurs, de vraies pannes et de vrais enjeux politiques.",
-            "Ces quatre preuves observables valent d'ailleurs bien au-delà du buzzword « FDE » : elles définissent tout ingénieur sénior capable de livrer de la valeur en production dans des environnements clients complexes, quel que soit son intitulé exact (FDE, Staff Implementation Engineer ou Principal Solutions Architect)."
+            "Aucune formation théorique, aucun QCM à 100 % ni aucune simulation en laboratoire ne fabrique un ingénieur déployé sénior. Les douze semaines de Phase A vous amènent à l'autonomie technique et méthodologique sur un déploiement complexe en milieu dégradé. La séniorité réelle se construit et se vérifie ensuite sur le terrain, entre le 4e et le 18e mois, face à de vrais utilisateurs pressés, de vraies pannes de production et de vrais arbitrages politiques.",
+            "Ces quatre preuves observables dépassent largement le buzzword « FDE » : elles caractérisent tout ingénieur sénior capable de livrer un système durable dans un environnement client complexe, quel que soit son intitulé sur le contrat de travail (FDE, Staff Implementation Engineer ou Principal Solutions Architect)."
           ],
           "sections": [
             {
-              "heading": "Les quatre preuves vérifiables de séniorité",
+              "heading": "Les quatre preuves observables qui valident la séniorité",
               "paragraphs": [
-                "Chaque preuve correspond à un blocage réel surmonté avec des artefacts vérifiables (métriques de prod, ADR, post-mortem, PR core) :"
+                "Pour éviter les promotions à l'ancienneté ou à l'aisance orale, la Phase B repose sur quatre preuves concrètes adossées à des artefacts vérifiables (métriques de production, ADR, post-mortem, PR mergée dans le core) :"
               ],
               "bullets": [
-                "Preuve 1 — Adoption mesurée : avoir cadré et livré seul un wedge de bout en bout jusqu'à une adoption durable mesurée sur de vrais opérateurs (au-delà de 30 à 60 jours après le lancement).",
-                "Preuve 2 — Courage de recadrage : avoir arrêté ou redécoupé un projet mal engagé en convainquant un sponsor Exec sur la base de faits, de risques datés et d'une alternative viable.",
-                "Preuve 3 — Sang-froid sous incident : avoir géré un incident de production sans perte de données ni rupture de confiance client, suivi d'un post-mortem honnête et d'un durcissement durable.",
-                "Preuve 4 — Effet levier plateforme : avoir fait entrer au moins une brique terrain dans le produit core, en chiffrant le coût de maintenance custom évité sur les déploiements suivants."
+                "Preuve 1 — Wedge adopté durablement : avoir cadré, intégré et livré seul un wedge de bout en bout jusqu'à une adoption mesurée sur de vrais opérateurs au-delà de 30 à 60 jours, avec baseline documentée avant/après.",
+                "Preuve 2 — Recadrage assumé face à un Exec : avoir arrêté, réduit ou redécoupé un projet mal engagé en convainquant un sponsor Exec à partir de faits mesurés, de risques datés et d'une alternative viable — sans casser la relation commerciale.",
+                "Preuve 3 — Incident prod maîtrisé de bout en bout : avoir géré un incident réel en production (activation du kill switch ou rollback, zéro perte de données, communication adaptée aux 4 publics), puis mené un post-mortem honnête suivi d'un durcissement durable.",
+                "Preuve 4 — Capitalisation produit core : avoir fait entrer au moins une brique terrain dans le produit core avec l'équipe SWE Produit, en chiffrant la récurrence multi-comptes et le coût de maintenance custom évité."
               ]
             },
             {
-              "heading": "Comment évaluer objectivement sa progression en Phase B",
+              "heading": "Tenir un journal d'arbitrages pour accélérer la progression",
               "paragraphs": [
-                "Tenir un journal court par mission : quelle était la baseline au Jour 1, quel wedge a été choisi, quels risques ont failli faire dérailler le déploiement, quelle décision difficile a été assumée et ce qui est resté dans le produit six mois après votre départ. C'est ce bilan factuel — pas l'ancienneté — qui distingue un ingénieur déployé autonome d'un sénior."
+                "Deux ingénieurs qui passent douze mois sur le terrain ne progressent pas à la même vitesse. Celui qui enchaîne les urgences sans recul répète les mêmes erreurs sur trois comptes successifs. Celui qui tient un journal court à la fin de chaque mission — baseline au Jour 1, hypothèses invalidées, compromis techniques assumés, blocages politiques rencontrés, et ce qui tournait encore six mois après la passation — accumule en un an des réflexes qui prennent autrement cinq ans.",
+                "Ce journal sert aussi de base objective lors des revues de progression : on ne juge plus un ingénieur à son volume de code ni à son charisme en réunion, mais à l'impact mesuré de ses déploiements et à l'effet levier qu'il a créé pour le reste de la plateforme."
+              ]
+            },
+            {
+              "heading": "Préparer la suite : Staff FDE, Produit ou Engineering",
+              "paragraphs": [
+                "Un ingénieur ayant validé ces quatre preuves dispose d'une rare polyvalence terrain-produit. Il peut évoluer vers un rôle Staff/Principal FDE pour structurer les déploiements les plus critiques et encadrer les nouveaux arrivants, basculer vers le cœur Engineering Produit avec une connaissance aiguë des vrais problèmes clients, ou prendre des responsabilités Product / Engineering Management ancrées dans la réalité d'exploitation."
+              ],
+              "example": {
+                "title": "Revue de passage Sénior — Ce qu'un comité vérifie concrètement",
+                "body": "Le candidat présente un dossier factuel de 3 pages : (1) un graphique d'adoption à J+60 face à la baseline initiale, (2) un email ou ADR montrant un redécoupage de périmètre accepté par un Exec ou un RSSI, (3) un post-mortem d'incident prod avec mesures préventives vérifiées, et (4) le lien vers la PR ou spécification core issue du terrain avec le nombre de comptes bénéficiaires."
+              }
+            },
+            {
+              "heading": "Les quatre pièges qui empêchent un FDE autonome de devenir Sénior",
+              "paragraphs": [
+                "Entre le 4e et le 18e mois sur le terrain, beaucoup d'ingénieurs très compétents techniquement plafonnent au niveau « Autonome » sans franchir le cap Sénior. Les quatre freins les plus fréquents ne sont pas des lacunes de code, mais des réflexes de posture :"
+              ],
+              "bullets": [
+                "Le syndrome du pompier héroïque : sauver chaque semaine la production d'un client par des interventions nocturnes au lieu d'éliminer la cause racine, d'automatiser la quarantaine et de former l'équipe cliente à opérer sans lui.",
+                "L'évitement du conflit constructif : dire oui à une demande hors périmètre pour préserver une ambiance cordiale en réunion, puis découvrir trois semaines plus tard que la sécurité ou la qualité de données bloque tout le lancement.",
+                "L'oubli de la mesure métier : livrer techniquement dans les temps mais négliger d'instrumenter la baseline et l'adoption, ce qui laisse le sponsor sans argument chiffré lors du comité de renouvellement.",
+                "La déconnexion avec le produit core : considérer son déploiement comme une île indépendante et ne jamais prendre la demi-journée nécessaire pour formaliser un retour plateforme chiffré. Un FDE sénior se reconnaît à ce qu'il rend chaque déploiement suivant plus simple et plus sûr que le précédent."
+              ]
+            },
+            {
+              "heading": "Grille d'auto-évaluation trimestrielle en Phase B",
+              "paragraphs": [
+                "Tous les trois mois, évaluez objectivement votre avancée sur vos missions en cours à l'aide de quatre questions sans complaisance : combien de systèmes que j'ai mis en production il y a plus de 60 jours tournent aujourd'hui sans que personne ne m'appelle ? Quelle est la dernière décision difficile où j'ai réduit un périmètre ou refusé un raccourci sécurité face à une forte pression calendrier ? Si je quitte ce compte vendredi prochain, l'Engineering client et le Support disposent-ils de tous les runbooks et accès pour opérer sereinement ? Quelle brique concrète de mon travail terrain a fait gagner du temps à un autre FDE ce trimestre ?",
+                "Ces quatre réponses donnent une mesure honnête de votre maturité réelle — bien plus fiable que n'importe quel titre sur un organigramme. Si une de ces quatre cases reste vide pendant deux trimestres consécutifs, choisissez délibérément votre prochaine mission pour combler ce manque précis plutôt que d'accumuler des déploiements confortables qui ne vous font plus progresser."
               ]
             }
           ],
