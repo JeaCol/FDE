@@ -11,21 +11,21 @@
   <meta property="og:url" content="https://jeacol.github.io/FDE/">
   <title>FDE Academy — Formation &amp; Catalogue Forward Deployed Engineer</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=4">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand">
+      <button type="button" class="brand" id="btn-home" data-view="home" aria-label="Accueil FDE Academy">
         <div class="brand-mark">FDE</div>
         <div class="brand-text">
           <span class="brand-title">FDE Academy</span>
           <span class="brand-sub">De zéro à FDE Sénior</span>
         </div>
-      </div>
+      </button>
 
       <nav class="nav-menu" aria-label="Navigation principale">
-        <button class="nav-item active" data-view="dashboard">
+        <button class="nav-item" data-view="dashboard">
           <span class="nav-tag">00</span>
           <span class="nav-label">Tableau de bord</span>
         </button>
@@ -73,8 +73,8 @@
       <header class="topbar">
         <button class="menu-toggle" id="menu-toggle" aria-label="Afficher le menu">Menu</button>
         <div class="topbar-context">
-          <h1 id="view-title">Tableau de bord</h1>
-          <p id="view-subtitle">Suivi de progression, validation des acquis et maîtrise des outils terrain.</p>
+          <h1 id="view-title">Accueil — FDE Academy</h1>
+          <p id="view-subtitle">Comprendre le métier de Forward Deployed Engineer par le terrain et se former sans friction.</p>
         </div>
         <div class="topbar-actions">
           <button class="btn btn-secondary btn-sm" id="btn-export">Exporter JSON</button>
@@ -106,7 +106,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

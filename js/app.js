@@ -77,7 +77,7 @@
   };
 
   let state = loadState();
-  let currentView = "dashboard";
+  let currentView = "home";
   let currentSubtab = { f1: "theory", f2: "theory", f3: "theory" };
   let toolSearch = "";
   let toolCategory = "Toutes";
@@ -450,12 +450,12 @@
   function applyHashFromLocation() {
     const raw = (window.location.hash || "").replace(/^#/, "").trim();
     if (!raw) {
-      currentView = "dashboard";
+      currentView = "home";
       focusedToolId = null;
       return;
     }
     const [part1, part2] = raw.split("/");
-    if (part1 === "dashboard" || part1 === "workshop") {
+    if (part1 === "home" || part1 === "dashboard" || part1 === "workshop") {
       currentView = part1;
       focusedToolId = null;
     } else if (part1 === "tools") {
@@ -471,6 +471,8 @@
   }
 
   function syncNavActive() {
+    const homeBtn = document.getElementById("btn-home");
+    if (homeBtn) homeBtn.classList.toggle("active", currentView === "home");
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.view === currentView);
     });
@@ -504,7 +506,12 @@
 
     syncNavActive();
 
-    if (currentView === "dashboard") {
+    if (currentView === "home") {
+      titleEl.textContent = "Accueil — FDE Academy";
+      subEl.textContent = "Comprendre le métier de Forward Deployed Engineer par le terrain et se former sans friction.";
+      container.innerHTML = renderHomeView();
+      bindHomeEvents();
+    } else if (currentView === "dashboard") {
       titleEl.textContent = "Tableau de bord";
       subEl.textContent = "Suivi de progression, validation des acquis et maîtrise des outils terrain.";
       container.innerHTML = renderDashboard();
@@ -538,6 +545,131 @@
       }
     }
     updateSidebarMetrics();
+  }
+
+  // ---- Home View ----
+  function renderHomeView() {
+    return `
+      <section class="home-hero">
+        <div class="home-eyebrow">Forward Deployed Engineer — Réalité terrain</div>
+        <h2>Transformer un problème opérationnel flou en système qui tourne chez le client</h2>
+        <p>
+          Derrière le titre à la mode de <strong>Forward Deployed Engineer (FDE)</strong> — popularisé par Palantir puis repris dans la vague IA — se cache un besoin très concret : un produit logiciel B2B échoue rarement par manque de fonctionnalités, il échoue à l'atterrissage dans un système d'information client réel (données imparfaites, SSO/RBAC stricts, processus métier non écrits).
+        </p>
+        <p>
+          Le rôle combine deux mandats indissociables : <strong>porter la mise en production réelle</strong> d'un premier périmètre utile chez le client (le <em>wedge</em>), puis <strong>rapatrier dans le produit core</strong> ce qui se généralise afin que chaque nouveau déploiement coûte moins cher que le précédent.
+        </p>
+        <div class="home-cta-row">
+          <button type="button" class="btn btn-primary" data-home-goto="f1">Commencer la Formation 1</button>
+          <button type="button" class="btn btn-secondary" data-home-goto="dashboard">Voir le Tableau de bord</button>
+          <button type="button" class="btn btn-secondary" data-home-goto="tools">Explorer les 22 outils</button>
+          <button type="button" class="btn btn-secondary" data-home-goto="workshop">Ouvrir l'Atelier Cadrage</button>
+        </div>
+      </section>
+
+      <div class="home-section-head">
+        <h3>Le rôle en trois situations réelles</h3>
+        <p>Ce qu'un FDE fait concrètement entre le lendemain de la signature et la passation.</p>
+      </div>
+
+      <section class="stories-grid">
+        <article class="story-card">
+          <div class="story-meta">
+            <span class="badge badge-accent">Story 01</span>
+            <span class="badge badge-neutral">Industrie · Facturation</span>
+          </div>
+          <h4>La démo parfaite qui s'échoue sur le SI réel</h4>
+          <p class="story-step">
+            <strong>Blocage :</strong> Après une démo brillante sur 20 PDF propres, un groupe industriel signe pour automatiser le rapprochement fournisseurs sur 5 filiales. Dès le Jour 1, l'export brut révèle 18 % de scans dégradés, 4 % de doublons de relance, des RIB que le RSSI interdit d'envoyer vers un LLM et un ERP sans droits par filiale.
+          </p>
+          <p class="story-step">
+            <strong>Action FDE :</strong> Profilage DuckDB en 2 heures, redécoupage en wedge 1 filiale sans paiement automatique, masquage déterministe des RIB avant appel modèle, quarantaine des lignes invalides et validation humaine au-dessus de 5 000 EUR.
+          </p>
+          <div class="story-outcome">
+            <strong>Résultat :</strong> Feu vert RSSI en 4 jours, pilote en production à S3, temps médian ramené de 6m30 à 2m45 — et le module de masquage RIB remonte dans le produit core pour 4 autres clients.
+          </div>
+        </article>
+
+        <article class="story-card">
+          <div class="story-meta">
+            <span class="badge badge-accent">Story 02</span>
+            <span class="badge badge-neutral">Logistique · Adoption</span>
+          </div>
+          <h4>L'outil « techniquement vert » contourné par les opérateurs</h4>
+          <p class="story-step">
+            <strong>Blocage :</strong> Un outil de tri automatique de tickets logistiques tourne depuis 10 jours avec 99,8 % de HTTP 200 et 160 ms de latence. Pourtant, 85 % des opérateurs le contournent et reviennent discrètement sur leur fichier Excel.
+          </p>
+          <p class="story-step">
+            <strong>Action FDE :</strong> Trois heures d'observation silencieuse sur le poste de trois opérateurs. Diagnostic immédiat : le cahier des charges a oublié les commandes partielles et l'écran ne permet aucune reprise manuelle sans perdre la saisie. Restreindre le wedge aux 2 typologies propres, ajouter une bascule manuelle en 1 clic et instrumenter le taux d'acceptation métier.
+          </p>
+          <div class="story-outcome">
+            <strong>Résultat :</strong> Adoption mesurée remontée à 82 % en deux semaines sur une cohorte pilote, puis généralisation progressive derrière feature flag et kill switch testé.
+          </div>
+        </article>
+
+        <article class="story-card">
+          <div class="story-meta">
+            <span class="badge badge-accent">Story 03</span>
+            <span class="badge badge-neutral">Services · IA &amp; RAG</span>
+          </div>
+          <h4>Débloquer un projet IA pris entre hype et sécurité</h4>
+          <p class="story-step">
+            <strong>Blocage :</strong> Un client veut indexer tous ses contrats groupe dans un vector store unique et fine-tuner un modèle maison car le prototype RAG plafonne à 74 % de précision sur les barèmes de remises. Le RSSI s'inquiète d'une fuite entre filiales.
+          </p>
+          <p class="story-step">
+            <strong>Action FDE :</strong> Refus du fine-tuning prématuré. Constitution d'un golden dataset de 100 questions réelles : 70 % des erreurs viennent de tableaux mal découpés et de références exactes ratées par le vectoriel pur. Passage en recherche hybride (BM25 + vecteurs), filtrage ACL dur par filiale au niveau de l'index, citations vérifiables et règle d'abstention.
+          </p>
+          <div class="story-outcome">
+            <strong>Résultat :</strong> Précision portée à 94 % en CI sans fine-tuning, zéro fuite inter-filiales prouvée par tests automatisés, et déploiement validé par le RSSI.
+          </div>
+        </article>
+      </section>
+
+      <div class="home-section-head">
+        <h3>Objet de FDE Academy et démarche pédagogique</h3>
+        <p>Un référentiel autonome, sans inscription ni dépendance externe, conçu pour passer de la clarification du rôle à la pratique terrain.</p>
+      </div>
+
+      <section class="approach-grid">
+        <div class="approach-card">
+          <span class="badge badge-neutral">1 · Frontières (F1)</span>
+          <h4>Démêler mandat réel et buzzword</h4>
+          <p>Clarifier quand un rôle FDE a du sens économique, où s'arrêtent Avant-vente, SWE Produit, TAM et ESN, et comment repérer les quatre dérives qui tuent une équipe déployée.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-home-goto="f1">Ouvrir F1</button>
+        </div>
+        <div class="approach-card">
+          <span class="badge badge-neutral">2 · Méthode &amp; Séniorité (F2 &amp; F3)</span>
+          <h4>Apprendre la boucle couplée par le réel</h4>
+          <p>13 modules rédigés en profondeur, 32 QCM commentés (validation à ≥ 80 %) et 3 cas pratiques progressifs jusqu'au capstone en 5 actes couvrant intégration hostile, IA/RAG, incidents et 4 parties prenantes.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-home-goto="f2">Ouvrir F2</button>
+        </div>
+        <div class="approach-card">
+          <span class="badge badge-neutral">3 · Outillage (Catalogue)</span>
+          <h4>Arbitrer ses outils sans effet de mode</h4>
+          <p>22 fiches opérationnelles détaillées (mise en œuvre, arbitrages entre alternatives, garde-fous et critères de passation) reliées directement aux modules de cours correspondants.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-home-goto="tools">Ouvrir le Catalogue</button>
+        </div>
+        <div class="approach-card">
+          <span class="badge badge-neutral">4 · Pratique (Atelier 7 étapes)</span>
+          <h4>Cadrer un vrai déploiement client</h4>
+          <p>Un atelier interactif guidé avec garde-fous en direct, registre Fait / Hypothèse / Inconnu, 4 synthèses parties prenantes et export Markdown prêt à partager.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-home-goto="workshop">Ouvrir l'Atelier</button>
+        </div>
+      </section>
+
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="font-size:0.88rem; color:var(--text-muted);">
+          <strong>Fonctionnement 100 % local :</strong> aucune donnée n'est envoyée vers un serveur. Votre progression, vos scores et votre Atelier Cadrage restent dans votre navigateur (avec export/import JSON en haut à droite).
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-home-goto="dashboard">Accéder au Tableau de bord</button>
+      </div>
+    `;
+  }
+
+  function bindHomeEvents() {
+    document.querySelectorAll("[data-home-goto]").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.homeGoto));
+    });
   }
 
   // ---- Dashboard View ----
@@ -1755,6 +1887,11 @@
 
   // ---- Bootstrap ----
   function init() {
+    const homeBtn = document.getElementById("btn-home");
+    if (homeBtn) {
+      homeBtn.addEventListener("click", () => switchView("home"));
+    }
+
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
