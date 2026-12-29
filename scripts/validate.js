@@ -60,6 +60,12 @@ if (data) {
         `Outil ${tool.id} : champ "${field}" manquant ou vide.`
       );
     }
+    if (tool.guide !== undefined) {
+      assert(Array.isArray(tool.guide) && tool.guide.length > 0, `Outil ${tool.id} : guide invalide.`);
+      for (const blk of tool.guide || []) {
+        assert(blk.heading && Array.isArray(blk.paragraphs) && blk.paragraphs.length > 0, `Outil ${tool.id} : bloc guide incomplet.`);
+      }
+    }
   }
 
   const courseIds = new Set();

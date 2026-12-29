@@ -235,8 +235,8 @@ body {
 
 .view-container {
   padding: 24px 28px 48px;
-  max-width: 1180px;
   width: 100%;
+  max-width: none;
 }
 
 /* Buttons */
@@ -740,43 +740,87 @@ th {
 
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+  gap: 18px;
+  align-items: start;
 }
 
 .tool-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px 18px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  box-shadow: var(--shadow);
 }
 
 .tool-card-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
 }
 
 .tool-name {
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
 }
 
 .tool-desc {
-  font-size: 0.87rem;
+  font-size: 0.9rem;
   color: var(--text);
+  line-height: 1.6;
 }
 
 .tool-meta {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
   background: var(--surface-alt);
-  padding: 8px 10px;
+  padding: 10px 13px;
   border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  line-height: 1.55;
+}
+
+.tool-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.tool-guide-block h4 {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.tool-guide-block p {
+  font-size: 0.87rem;
+  color: var(--text);
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+
+.tool-guide-block p:last-child {
+  margin-bottom: 0;
+}
+
+.tool-guide-block ul {
+  margin: 4px 0 0 18px;
+  font-size: 0.85rem;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.tool-guide-block li {
+  margin-bottom: 4px;
 }
 
 .tool-status-group {
@@ -1220,4 +1264,15 @@ th {
   font-size: 0.89rem;
   color: var(--text);
   line-height: 1.58;
+}
+
+
+.module-body code,
+.tool-card code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 4px;
 }

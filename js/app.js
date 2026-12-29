@@ -93,6 +93,13 @@
       .replace(/'/g, "&#39;");
   }
 
+  function formatInline(value) {
+    return escapeHtml(value)
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+
   function isPlainObject(v) {
     return v !== null && typeof v === "object" && !Array.isArray(v);
   }
@@ -720,9 +727,9 @@
     html += course.modules
       .map((m) => {
         const done = Boolean(state.completedModules[m.id]);
-        const paras = (m.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+        const paras = (m.paragraphs || []).map((p) => `<p>${formatInline(p)}</p>`).join("");
         const bullets = m.bullets
-          ? `<ul>${m.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+          ? `<ul>${m.bullets.map((b) => `<li>${formatInline(b)}</li>`).join("")}</ul>`
           : "";
         let tableHtml = "";
         if (m.table) {
@@ -730,19 +737,19 @@
           const trs = m.table.rows
             .map(
               (row) =>
-                `<tr>${row.map((cell, idx) => `<td>${idx === 0 ? "<strong>" + escapeHtml(cell) + "</strong>" : escapeHtml(cell)}</td>`).join("")}</tr>`
+                `<tr>${row.map((cell, idx) => `<td>${idx === 0 ? "<strong>" + escapeHtml(cell) + "</strong>" : formatInline(cell)}</td>`).join("")}</tr>`
             )
             .join("");
           tableHtml = `<div class="table-wrap"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
         }
         const sectionsHtml = (m.sections || [])
           .map((sec) => {
-            const sParas = (sec.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+            const sParas = (sec.paragraphs || []).map((p) => `<p>${formatInline(p)}</p>`).join("");
             const sBullets = sec.bullets
-              ? `<ul>${sec.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+              ? `<ul>${sec.bullets.map((b) => `<li>${formatInline(b)}</li>`).join("")}</ul>`
               : "";
             const sExample = sec.example
-              ? `<div class="module-example"><div class="module-example-title">${escapeHtml(sec.example.title)}</div><p>${escapeHtml(sec.example.body)}</p></div>`
+              ? `<div class="module-example"><div class="module-example-title">${escapeHtml(sec.example.title)}</div><p>${formatInline(sec.example.body)}</p></div>`
               : "";
             return `
               <div class="module-section">
@@ -754,7 +761,7 @@
             `;
           })
           .join("");
-        const callout = m.callout ? `<div class="callout">${escapeHtml(m.callout)}</div>` : "";
+        const callout = m.callout ? `<div class="callout">${formatInline(m.callout)}</div>` : "";
 
         let toolsHtml = "";
         if (Array.isArray(m.tools) && m.tools.length > 0) {
@@ -1118,12 +1125,18 @@
     const q = toolSearch.trim().toLowerCase();
     return tools.filter((t) => {
       const matchCat = toolCategory === "Toutes" || t.category === toolCategory;
+      const guideText = (t.guide || [])
+        .map((g) => [g.heading, ...(g.paragraphs || []), ...(g.bullets || [])].join(" "))
+        .join(" ")
+        .toLowerCase();
       const matchText =
         !q ||
         t.name.toLowerCase().includes(q) ||
         t.role.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
-        t.pitfall.toLowerCase().includes(q);
+        t.when.toLowerCase().includes(q) ||
+        t.pitfall.toLowerCase().includes(q) ||
+        guideText.includes(q);
       return matchCat && matchText;
     });
   }
@@ -1145,17 +1158,31 @@
               .join("")}</div>`
           : "";
 
+        const guideHtml =
+          Array.isArray(t.guide) && t.guide.length > 0
+            ? `<div class="tool-guide">${t.guide
+                .map((blk) => {
+                  const ps = (blk.paragraphs || []).map((p) => `<p>${formatInline(p)}</p>`).join("");
+                  const ul = blk.bullets
+                    ? `<ul>${blk.bullets.map((b) => `<li>${formatInline(b)}</li>`).join("")}</ul>`
+                    : "";
+                  return `<div class="tool-guide-block"><h4>${escapeHtml(blk.heading)}</h4>${ps}${ul}</div>`;
+                })
+                .join("")}</div>`
+            : "";
+
         return `
           <div class="tool-card ${focusedToolId === t.id ? "highlighted" : ""}">
             <div class="tool-card-top">
               <div class="tool-name">${escapeHtml(t.name)}</div>
               <span class="badge badge-neutral">${escapeHtml(t.category)}</span>
             </div>
-            <div class="tool-desc">${escapeHtml(t.role)}</div>
+            <div class="tool-desc">${formatInline(t.role)}</div>
             <div class="tool-meta">
-              <strong>Quand l'utiliser :</strong> ${escapeHtml(t.when)}<br>
-              <strong>Piège à éviter :</strong> ${escapeHtml(t.pitfall)}
+              <strong>Quand l'utiliser :</strong> ${formatInline(t.when)}<br>
+              <strong>Piège à éviter :</strong> ${formatInline(t.pitfall)}
             </div>
+            ${guideHtml}
             <div class="tool-status-group">
               <button class="status-btn ${st === "todo" ? "active-todo" : ""}" data-tool="${escapeHtml(t.id)}" data-status="todo">À découvrir</button>
               <button class="status-btn ${st === "learning" ? "active-learning" : ""}" data-tool="${escapeHtml(t.id)}" data-status="learning">En cours</button>

@@ -1342,177 +1342,792 @@ window.FDE_DATA = {
       "id": "t01",
       "name": "Postman / Bruno / curl",
       "category": "Intégration & API",
-      "role": "Explorer, rejouer et documenter des APIs client mal documentées avant d'écrire le moindre connecteur.",
-      "when": "Dès le Jour 1 de découverte technique pour tester auth, pagination, rate limits et codes d'erreur réels.",
-      "pitfall": "Se fier à une documentation Swagger périmée au lieu de vérifier les payloads réels sur l'environnement client."
+      "role": "Explorer, rejouer et documenter des APIs client mal documentées avant d'écrire la moindre ligne de connecteur.",
+      "when": "Dès le Jour 1 de découverte technique pour tester authentification, pagination, rate limits, encodage et codes d'erreur réels.",
+      "pitfall": "Se fier à une documentation Swagger ou un PDF d'architecture périmé au lieu de vérifier les payloads réels sur l'environnement client.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Sur une intégration réelle, la documentation fournie par l'éditeur tiers ou l'IT cliente reflète rarement le comportement exact de la production. Dès la réception des premiers identifiants de pré-production, le FDE lance une campagne systématique avec curl ou Bruno sur les cinq endpoints critiques du wedge : renouvellement de jeton OAuth/API key, lecture paginée sur plusieurs pages, filtrage incrémental par date de modification, écriture d'un objet test et provocation volontaire d'erreurs (champ manquant, ressource inexistante, rafale d'appels).",
+            "Chaque réponse brute est sauvegardée (après anonymisation de toute PII) comme référence contractuelle. Cette demi-journée d'exploration révèle immédiatement les pièges cachés : un champ `amount` renvoyé tantôt comme nombre tantôt comme chaîne avec virgule, une pagination par offset qui saute des enregistrements lors d'écritures concurrentes, ou un pare-feu client qui coupe silencieusement les connexions au-delà de 30 secondes."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez `curl` pour les diagnostics rapides sur serveur distant, les preuves reproductibles à coller dans un ticket avec l'Engineering client et les scripts de santé dans les runbooks. Préférez **Bruno** (open-source, collections stockées en fichiers texte dans Git, zéro synchronisation cloud forcée) dès que le client impose des règles strictes de confidentialité interdisant d'envoyer des schémas ou en-têtes vers le cloud Postman.",
+            "Postman reste pertinent uniquement si l'équipe cliente partage déjà une collection existante et que la gouvernance sécurité autorise l'outil en mode local ou entreprise."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Ne commitez jamais de jetons, mots de passe ou payloads contenant des données clients réelles dans une collection partagée : utilisez des variables d'environnement locales ignorées par Git et un jeu de requêtes anonymisées. Avant la passation, la collection Bruno ou le recueil de commandes `curl` est rattaché au runbook afin que le Support ou l'Engineering client puisse diagnostiquer en deux minutes si une panne vient du connecteur ou de l'API source."
+          ],
+          "bullets": [
+            "Mesurer systématiquement la latence P50 et P95 réelle ainsi que le comportement au-delà du quota (HTTP 429 vs 500).",
+            "Capturer au moins trois exemples de payloads réels par endpoint pour alimenter directement les tests de schéma (Pydantic / JSON Schema).",
+            "Vérifier explicitement les fuseaux horaires (UTC vs heure locale serveur) sur tous les filtres `updated_since`."
+          ]
+        }
+      ]
     },
     {
       "id": "t02",
       "name": "OpenAPI / JSON Schema / Pydantic",
       "category": "Intégration & API",
-      "role": "Verrouiller les contrats d'interface et valider strictement les données entrantes/sortantes.",
-      "when": "À chaque frontière avec un système client pour isoler immédiatement les dérives de schéma.",
-      "pitfall": "Laisser passer des champs optionnels non typés qui cassent silencieusement un calcul en aval."
+      "role": "Verrouiller les contrats d'interface aux frontières du système et valider strictement les données entrantes et sortantes.",
+      "when": "À chaque frontière avec un système client (API, webhook, export fichier, sortie structurée LLM) pour isoler immédiatement les dérives de schéma.",
+      "pitfall": "Laisser passer des champs optionnels non typés ou des coercitions implicites qui corrompent silencieusement un calcul financier en aval.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Dans un déploiement FDE, le contrat d'interface est la première ligne de défense contre la dérive silencieuse. Plutôt que de parcourir un dictionnaire JSON avec des `.get()` permissifs qui masquent la disparition d'une colonne, on modélise explicitement chaque payload entrant avec Pydantic (Python), Zod (TypeScript) ou un JSON Schema versionné. Toute donnée qui ne satisfait pas les types, les bornes métier (montant positif, devise ISO-4217, date valide) ou les clés obligatoires est rejetée avant d'atteindre la base de données ou le système de record.",
+            "En sortie, publier une spécification OpenAPI générée depuis le code constitue le contrat opérationnel partagé avec l'Engineering client : cela élimine les malentendus sur les codes d'erreur, les clés d'idempotence attendues dans les en-têtes HTTP et les champs dépréciés."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Utilisez **Pydantic v2** (en mode strict sur les champs critiques pour éviter qu'une chaîne `'12,50'` ou un booléen ne soit converti à tort) pour la validation applicative et les sorties structurées d'appels LLM. Utilisez **JSON Schema** lorsque le contrat doit être consommé dans plusieurs langages ou validé dans un pipeline CI partagé avec le client. Utilisez **OpenAPI 3.1** dès que vous exposez ou documentez des endpoints HTTP destinés à être repris par l'équipe cliente.",
+            "L'arbitrage clé concerne les champs inconnus envoyés par la source : en réception d'un ERP externe qui ajoute souvent de nouveaux champs sans prévenir, configurez `extra='ignore'` (avec journalisation d'alerte sur l'apparition de nouvelles clés) pour ne pas casser l'ingestion sur un ajout bénin, tout en restant strict sur les champs requis par votre logique métier."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Une erreur de validation ne doit jamais se traduire par un crash opaque ni par un silence : elle doit produire un rapport structuré précisant l'identifiant du dossier, le champ fautif, la valeur reçue (expurgée de PII) et la règle violée, puis router l'enregistrement vers la file de quarantaine.",
+            "Lors de la passation, les modèles de schéma versionnés et leurs tests unitaires sur payloads réels anonymisés deviennent la spécification vivante du connecteur."
+          ],
+          "bullets": [
+            "Désactiver les conversions implicites dangereuses sur les montants, dates et identifiants.",
+            "Versionner chaque rupture de contrat (`/v1/`, champ `schema_version`) pour permettre des migrations sans coupure.",
+            "Ajouter systématiquement un test de non-régression dès qu'une anomalie de schéma est observée en production."
+          ]
+        }
+      ]
     },
     {
       "id": "t03",
       "name": "Temporal / Celery / SQS",
       "category": "Intégration & API",
-      "role": "Orchestrer des workflows durables avec retries contrôlés, dead-letter queues et reprise sur panne.",
-      "when": "Dès qu'une chaîne d'appels externes dépasse quelques secondes ou touche plusieurs systèmes instables.",
-      "pitfall": "Enchaîner des appels HTTP synchrones sans timeout ni clé d'idempotence."
+      "role": "Orchestrer des traitements asynchrones et des workflows durables avec retries contrôlés, dead-letter queues et reprise sur panne.",
+      "when": "Dès qu'une chaîne d'appels externes dépasse quelques secondes, touche plusieurs systèmes instables ou nécessite des reprises sur plusieurs heures.",
+      "pitfall": "Enchaîner des appels HTTP synchrones dans une requête web sans timeout borné, sans file de reprise ni clé d'idempotence.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Une intégration client combine presque toujours des étapes aux latences imprévisibles : téléchargement d'un PDF lourd, masquage PII, appel LLM, rapprochement ERP et notification opérateur. Exécuter cette chaîne dans un contrôleur HTTP synchrone provoque des timeouts navigateur, des états partiellement écrits et des doublons quand l'utilisateur clique deux fois.",
+            "Passer par une file ou un orchestrateur durable découple l'accusé de réception de l'exécution réelle. Chaque étape est bornée par un timeout explicite, protégée par une politique de retry avec backoff exponentiel et jitter, et isolée sur une clé d'idempotence. Lorsqu'un message échoue après N tentatives (par exemple une erreur 400 de données invalides), il bascule automatiquement dans une Dead-Letter Queue (DLQ) inspectable et rejouable sans bloquer le reste du flux."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **AWS SQS** (ou Cloud Tasks / RabbitMQ) pour le cas le plus courant : tâches unitaires indépendantes, infrastructure minimale, coût quasi nul et zéro serveur d'orchestration à maintenir chez le client. Choisissez **Celery** uniquement si le socle Python existant dispose déjà d'un broker Redis/RabbitMQ opéré et que les workflows restent simples.",
+            "Réservez **Temporal** aux workflows longs et multi-étapes (validations humaines asynchrones sur plusieurs jours, compensations saga entre trois systèmes, besoin d'historique d'exécution complet auditable). Ne déployez jamais un cluster Temporal auto-hébergé pour un wedge simple qui tient sur une file SQS et une table PostgreSQL : la complexité d'exploitation retomberait sur l'Engineering client."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Une file sans surveillance de la DLQ est un trou noir de données : configurez une alerte dès que la DLQ dépasse zéro message sur un flux critique ou que l'âge du plus vieux message dépasse le SLO de fraîcheur. Distinguez toujours les erreurs transitoires (timeout réseau, HTTP 429/503 -> retry) des erreurs permanentes (HTTP 400/422, violation de schéma -> quarantaine immédiate sans épuiser 10 retries inutiles).",
+            "Pour la passation, documentez dans le runbook la commande exacte pour inspecter un message en DLQ, corriger la cause et relancer un rejeu ciblé."
+          ],
+          "bullets": [
+            "Garantir l'idempotence de chaque worker : un message livré deux fois (at-least-once) doit produire le même état final.",
+            "Borner la concurrence (prefetch / rate limit) pour ne pas saturer l'ERP client avec un pic de reprise.",
+            "Journaliser un identifiant de corrélation unique sur chaque étape afin de suivre un dossier de bout en bout."
+          ]
+        }
+      ]
     },
     {
       "id": "t04",
       "name": "ngrok / Tailscale / SSH Tunneling",
       "category": "Intégration & API",
-      "role": "Tester des webhooks et diagnostiquer des flux réseau en environnement cloisonné (avec accord sécu).",
-      "when": "En phase de cadrage ou de debug d'intégration sur environnement de pré-production autorisé.",
-      "pitfall": "Oublier un tunnel ouvert ou l'utiliser en contournant la politique réseau du RSSI."
+      "role": "Tester des webhooks entrants et diagnostiquer des flux réseau en environnement cloisonné sous contrôle sécurité.",
+      "when": "En phase de cadrage ou de débogage d'intégration sur environnement de pré-production dûment autorisé par l'IT cliente.",
+      "pitfall": "Oublier un tunnel ouvert sur un poste développeur ou l'utiliser pour contourner la politique pare-feu du RSSI.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "En phase de démarrage, de nombreux blocages techniques tiennent à des détails réseau : un ERP client situé dans un VPC privé ne peut pas pousser ses webhooks vers votre machine locale, ou une règle de pare-feu filtre silencieusement les paquets sortants. Les tunnels contrôlés permettent de diagnostiquer rapidement ces échanges en environnement de pré-production sans attendre trois semaines d'ouverture de flux définitifs.",
+            "L'usage concret consiste à inspecter les en-têtes exacts des webhooks (notamment les signatures HMAC, les IP sources et le format du corps brut), à vérifier le comportement des retries en cas de réponse HTTP 500 simulée, puis à remplacer immédiatement le tunnel temporaire par l'architecture réseau validée pour la production (PrivateLink, VPN IPSec, bastion ou IP fixe en liste blanche)."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Privilégiez le **SSH Tunneling** via un bastion déjà approuvé par l'IT cliente : aucun binaire tiers à faire valider, traçabilité native dans les journaux bastion et fermeture automatique à la déconnexion. Utilisez **Tailscale** lorsque le client autorise un réseau maillé WireGuard chiffré de bout en bout avec ACL par identité SSO et journalisation des connexions (utile pour des déploiements on-premise ou edge en usine).",
+            "Limitez **ngrok** strictement aux tests de webhooks avec données factices ou anonymisées sur un environnement sandbox autorisé : de nombreux RSSI bloquent par défaut les domaines de tunneling publics en raison du risque d'exfiltration."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "La règle d'or d'un FDE est l'interdiction absolue du « shadow IT réseau ». Un tunnel ne sert jamais à contourner un refus du RSSI : il est demandé explicitement, borné dans le temps (par exemple 48 heures en pré-production), protégé par authentification et limité à des données non sensibles.",
+            "Rien de ce qui a servi au diagnostic ne doit survivre en production : avant l'ouverture pilote, la checklist vérifie qu'aucun tunnel de développement n'est actif et que l'intégralité du trafic passe par la topologie réseau documentée et validée."
+          ],
+          "bullets": [
+            "Obtenir un accord écrit (ticket ou email) de l'équipe sécurité/réseau avant d'ouvrir un tunnel vers un environnement client.",
+            "Ne jamais faire transiter de données de production contenant des PII via un service de tunnel public.",
+            "Démonter et révoquer immédiatement les clés ou sessions temporaires dès la fin de la phase de diagnostic."
+          ]
+        }
+      ]
     },
     {
       "id": "t05",
       "name": "DuckDB / SQL (PostgreSQL)",
       "category": "Données & Qualité",
-      "role": "Profiler rapidement des exports sales (CSV, Parquet, JSON) et établir la baseline chiffrée en quelques minutes.",
-      "when": "Dès la réception du premier échantillon de données client pour détecter doublons, nulls et anomalies.",
-      "pitfall": "Construire un pipeline complexe avant d'avoir compté les valeurs nulles et les clés cassées dans la source."
+      "role": "Profiler en quelques minutes des exports bruts et sales (CSV, Parquet, JSON) pour établir une baseline chiffrée irréfutable.",
+      "when": "Dès la réception du tout premier échantillon de données client (Jour 1–2) pour quantifier doublons, nulls, anomalies et volumes réels.",
+      "pitfall": "Construire un pipeline d'ingestion ou un modèle IA avant d'avoir compté les valeurs nulles, les clés orphelines et les doublons dans la source.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Le profilage SQL est l'arme la plus rentable des 48 premières heures d'une mission FDE. Dès que le client dépose un export brut de 50 000 lignes (CSV mal encodé, JSON imbriqué ou fichiers Parquet), **DuckDB** permet de l'interroger directement sur disque sans monter de serveur ni écrire de script d'import complexe. En trente minutes de requêtes exploratoires, vous connaissez la vérité terrain : distribution des volumes par filiale, taux de valeurs nulles sur chaque clé de jointure, proportion de doublons exacts ou approchants, valeurs aberrantes (montants négatifs, dates en 1900 ou 2099) et encodages cassés.",
+            "Ce diagnostic transforme immédiatement la posture du FDE en réunion de cadrage : au lieu de débattre d'opinions (« notre base est propre à 95 % »), vous présentez un tableau factuel de cinq lignes montrant que 4,2 % des factures sont des doublons de relance et que 11 % des bons de commande n'ont pas de code fournisseur normalisé."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Utilisez **DuckDB** en exploration locale, en prototypage analytique et pour les scripts de profilage reproductibles (fichiers SQL versionnés dans le dépôt) : zéro infrastructure, vitesse analytique remarquable sur plusieurs millions de lignes, lecture native de CSV/JSON/Parquet/Excel.",
+            "Passez sur **PostgreSQL** dès qu'il s'agit d'un état opérationnel partagé en production : transactions ACID, verrouillage fin, tables d'idempotence, files de quarantaine, journaux d'audit et accès concurrents par l'application opérateur. Un duo PostgreSQL (prod) + DuckDB (profilage/audit ad hoc) couvre 90 % des besoins FDE sans ajouter de data warehouse lourd."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Travaillez toujours sur un répertoire chiffré dédié au client et appliquez la politique de rétention convenue : les échantillons bruts utilisés pour établir la baseline doivent être purgés dès que le cadrage est validé, ou anonymisés pour alimenter les tests automatisés.",
+            "Conservez vos requêtes SQL de profilage dans le dépôt du projet : elles serviront de base aux premiers contrôles qualité automatisés en production et permettront de comparer facilement la qualité des données à J+30."
+          ],
+          "bullets": [
+            "Toujours exécuter cinq requêtes systématiques sur un nouvel export : volumétrie, unicité des clés, taux de nulls par colonne, bornes min/max/percentiles et intégrité référentielle entre tables.",
+            "Vérifier l'encodage (UTF-8 vs Latin-1/Windows-1252) et les séparateurs décimaux avant toute agrégation financière.",
+            "Ne jamais modifier le fichier source à la main : toute règle de nettoyage doit être écrite en SQL reproductible."
+          ]
+        }
+      ]
     },
     {
       "id": "t06",
       "name": "dbt (data build tool)",
       "category": "Données & Qualité",
-      "role": "Structurer des transformations SQL versionnées, testées (unicité, non-nullité, intégrité) et documentées.",
-      "when": "Lorsque plusieurs tables sources doivent être nettoyées et reliées avec un lignage auditable.",
-      "pitfall": "Empiler des requêtes ad hoc non testées directement dans le code applicatif."
+      "role": "Structurer des transformations SQL versionnées, testées automatiquement (unicité, non-nullité, intégrité) et dotées d'un lignage auditable.",
+      "when": "Dès que plusieurs tables sources doivent être nettoyées, normalisées et jointes pour alimenter une interface opérateur ou un tableau de bord métier.",
+      "pitfall": "Empiler des requêtes SQL ad hoc non testées directement dans le code applicatif ou dans des vues manuelles sans versionning.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Lorsqu'un wedge croise deux ou trois sources (par exemple factures PDF extraites, bons de commande SAP et référentiel fournisseurs), la tentation est forte d'écrire des jointures complexes directement dans le backend applicatif. Au bout de trois semaines, plus personne ne sait où est calculée la règle métier, et une modification mineure casse le tableau de bord Exec.",
+            "**dbt** impose une architecture en couches lisible : `staging` (renommage, typage, normalisation UTC et devises sans logique métier), `intermediate` (déduplication, rapprochements, règles de gestion explicites) et `marts` (tables finales propres consommées par l'application ou Grafana/Datadog). Chaque modèle est versionné dans Git, documenté et protégé par des tests déclaratifs (`unique`, `not_null`, `relationships`, `accepted_values`) qui tournent automatiquement après chaque rafraîchissement."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Adoptez **dbt Core** (open-source, exécuté dans GitHub Actions, un cron Docker ou un worker) dès que vous dépassez 5 à 8 transformations SQL interdépendantes ou qu'une équipe data cliente reprendra la main. Il fonctionne aussi bien sur PostgreSQL et DuckDB que sur Snowflake ou BigQuery.",
+            "En revanche, n'introduisez pas dbt pour un connecteur simple qui ne fait qu'une seule requête SQL d'insertion : le coût d'un projet dbt supplémentaire ne se justifie que lorsque la complexité des transformations et le besoin de lignage/tests compensent la mise en place initiale."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Ne mélangez jamais la logique de nettoyage technique (typage, fuseaux) et les règles métier spécifiques à un client dans le même modèle SQL : séparez-les clairement pour isoler la dette custom et faciliter le retour vers le produit core. Configurez les tests critiques en sévérité `error` (qui bloque la publication vers la table finale) et les contrôles informatifs en `warn`.",
+            "Le graphe de lignage généré par dbt (`dbt docs`) est un excellent support de passation : l'Engineering client comprend en cinq minutes d'où vient chaque indicateur affiché dans le produit."
+          ],
+          "bullets": [
+            "Tester systématiquement l'unicité de la clé primaire sur chaque modèle final pour détecter immédiatement les explosions de jointures (fan-out).",
+            "Contrôler la fraîcheur des sources (`dbt source freshness`) afin d'alerter si l'export ERP du matin n'est jamais arrivé.",
+            "Privilégier des modèles incrémentaux idempotents uniquement lorsque le recalcul complet dépasse le budget temps ou coût."
+          ]
+        }
+      ]
     },
     {
       "id": "t07",
       "name": "Great Expectations / Soda / Pandera",
       "category": "Données & Qualité",
-      "role": "Poser des contrats de qualité de données automatisés avec mise en quarantaine en cas d'anomalie.",
-      "when": "En entrée de tout pipeline alimenté par un ERP, un CRM ou des fichiers déposés par des humains.",
-      "pitfall": "Alerter sur 40 règles mineures jusqu'à ce que personne ne lise plus les alertes."
+      "role": "Poser des contrats de qualité de données automatisés avec mise en quarantaine contrôlée en cas de dérive ou d'anomalie.",
+      "when": "En entrée de tout pipeline alimenté par un ERP, un CRM, un partenaire externe ou des fichiers déposés manuellement par des humains.",
+      "pitfall": "Multiplier 40 règles mineures générant des alertes quotidiennes non actionnables jusqu'à ce que l'équipe mette le canal en sourdine.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Même après un nettoyage initial réussi, les données clients dérivent inévitablement : un nouveau comptable change le format d'un fichier Excel, une filiale ajoute une devise non prévue ou un batch ERP arrive vide suite à un verrou base de données. Les outils de contrats qualité permettent d'automatiser la garde à l'entrée du pipeline.",
+            "Concrètement, on pose un petit jeu de règles critiques qui reflètent les vrais risques métier : présence des colonnes obligatoires, volumétrie minimale attendue (détecter un fichier vide ou tronqué à 10 % du volume habituel), taux de valeurs nulles sous un plafond strict, bornes plausibles sur les montants et respect des énumérations métier. Chaque lot est évalué avant d'écraser les données de production, et les lignes fautives sont routées en quarantaine avec le motif exact de rejet."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **Pandera** lorsque votre pipeline d'ingestion est écrit en Python (Pandas / Polars) : ultra-léger, zéro infrastructure externe, syntaxe proche de Pydantic, idéal pour valider et séparer proprement lignes valides et lignes en quarantaine dans un script borné.",
+            "Choisissez **Soda Core** lorsque vous souhaitez des vérifications déclaratives YAML directement sur SQL/PostgreSQL/Snowflake, faciles à lire par des analystes ou l'Engineering client. Réservez **Great Expectations** aux organisations qui l'opèrent déjà comme standard d'entreprise : sa configuration est plus lourde et souvent surdimensionnée pour un premier wedge de trois semaines."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "La discipline essentielle est la sobriété des règles : mieux vaut 6 règles critiques dont chaque alerte déclenche une action immédiate que 45 règles cosmétiques que personne ne regarde. Séparez strictement les contrôles bloquants (intégrité financière, rupture de schéma) des contrôles d'observation (évolution statistique progressive).",
+            "Pour la passation, chaque règle bloquante doit être reliée à une entrée du runbook indiquant qui contacter côté client pour corriger la source et comment rejouer la quarantaine."
+          ],
+          "bullets": [
+            "Toujours inclure une règle de volumétrie (ex. alerte si le lot quotidien varie de plus de ±50 % par rapport à la médiane sur 14 jours).",
+            "Décider explicitement par flux entre quarantaine ligne à ligne et rejet atomique du lot entier.",
+            "Conserver l'historique des échecs de contrats qualité pour objectiver la dette de données auprès du sponsor client."
+          ]
+        }
+      ]
     },
     {
       "id": "t08",
       "name": "Airbyte / Fivetran / Scripts Python bornés",
       "category": "Données & Qualité",
-      "role": "Ingérer des sources standards (connecteurs gérés) ou spécifiques (scripts idempotents simples).",
-      "when": "Choisir un connecteur géré pour du standard (Salesforce, HubSpot) et un script court pour du legacy spécifique.",
-      "pitfall": "Recoder un connecteur standard complet ou forcer un outil générique sur une API maison tordue."
+      "role": "Ingérer de façon fiable des sources standards (connecteurs gérés) ou des systèmes legacy spécifiques (scripts idempotents simples).",
+      "when": "Choisir un connecteur géré pour un SaaS standard (Salesforce, HubSpot, Zendesk) et un script Python court pour une API maison ou un SFTP spécifique.",
+      "pitfall": "Recoder à la main un connecteur Salesforce complet ou, à l'inverse, tordre un outil d'ingestion générique pour l'adapter à une API legacy atypique.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "L'ingestion de données est un terrain où les FDE perdent facilement des semaines par mauvais choix d'outillage. Face à un SaaS standard très répandu (Salesforce, HubSpot, Stripe, Jira), la complexité cachée — pagination par curseur, gestion des suppressions logiques, limites de débit dynamiques, schémas d'objets personnalisés — a déjà été résolue par les connecteurs gérés. Les réécrire à la main consomme un temps précieux sans aucune différenciation métier.",
+            "À l'inverse, face à un ERP maison exposé en SOAP, un dépôt SFTP de fichiers CSV à en-têtes variables ou une API interne sans pagination standard, tenter de forcer un connecteur générique crée une boîte noire impossible à déboguer. Un script Python borné de 150 à 300 lignes — typé, idempotent, couvert par des tests sur payloads réels et conteneurisé — est alors nettement plus rapide à livrer, plus fiable et plus facile à maintenir."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **Fivetran** si le client dispose déjà d'une licence ou accepte un SaaS managé externe (coût récurrent plus élevé mais zéro maintenance d'infrastructure et SLA solide). Choisissez **Airbyte** (self-hosted ou cloud) si les données doivent impérativement rester dans le VPC client et que plusieurs connecteurs standards sont nécessaires.",
+            "Choisissez un **script Python borné** dès que la source est unique, legacy, soumise à des règles de masquage PII strictes avant stockage, ou lorsqu'un seul connecteur suffit pour le wedge (inutile de déployer un cluster Kubernetes Airbyte pour télécharger un fichier SFTP par matin)."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Quel que soit l'outil retenu, ne stockez jamais de logique métier complexe dans la couche d'ingestion : son seul rôle est d'amener les données brutes de manière fiable, horodatée et idempotente dans une zone de réception (`raw`), en conservant la traçabilité du lot (`ingested_at`, `source_file`).",
+            "Évaluez dès la fin du wedge si le connecteur écrit en Python réapparaît sur d'autres comptes : si oui, préparez sa généralisation vers le produit core ; sinon, documentez clairement son périmètre custom et sa procédure de reprise."
+          ],
+          "bullets": [
+            "Implémenter une gestion propre des checkpoints (`last_synced_cursor`) avec fenêtre de recouvrement (lookback) pour ne rater aucune mise à jour tardive.",
+            "Vérifier l'impact sur les quotas API du client afin de ne pas bloquer leurs autres applications internes.",
+            "Instrumenter systématiquement le nombre de lignes lues, insérées, mises à jour et mises en quarantaine à chaque exécution."
+          ]
+        }
+      ]
     },
     {
       "id": "t09",
       "name": "OpenTelemetry (Traces, Logs, Métriques)",
       "category": "Observabilité & Prod",
-      "role": "Tracer une requête de bout en bout entre l'interface opérateur, le backend, le LLM et l'API client.",
-      "when": "Dès le premier déploiement pilote pour diagnostiquer en minutes et non en jours.",
-      "pitfall": "Logger des payloads bruts contenant des données personnelles (PII) ou des secrets."
+      "role": "Tracer une requête de bout en bout entre l'interface opérateur, le backend, les workers asynchrones, le LLM et l'API client.",
+      "when": "Dès le premier déploiement pilote afin de diagnostiquer un incident en quelques minutes au lieu de fouiller des logs dispersés.",
+      "pitfall": "Logger des payloads bruts contenant des données personnelles (PII), des jetons d'authentification ou des documents confidentiels.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Lorsqu'un opérateur signale qu'une facture a mis 25 secondes à s'afficher ou qu'un dossier a disparu, l'absence de corrélation entre composants transforme le diagnostic en enquête aveugle. **OpenTelemetry (OTel)** fournit un standard neutre qui propage un même `trace_id` depuis le clic frontend jusqu'au backend, aux files asynchrones, aux appels LLM et aux requêtes vers l'ERP client.",
+            "Sur le terrain, on commence sobrement : instrumentation automatique HTTP et base de données, plus 4 à 6 spans métier explicites (ex. `ingest.validate`, `pii.redact`, `llm.extract`, `erp.sync`) enrichis uniquement d'attributs non sensibles (`tenant_id`, `doc_type`, `status`, `retry_count`, `duration_ms`). Chaque log structuré en JSON inclut le `trace_id` pour passer en un clic du log d'erreur à la trace complète."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "L'avantage décisif d'OpenTelemetry en contexte FDE est l'absence de lock-in vendeur : que le client utilise Datadog, Grafana Tempo/Loki, New Relic, Dynatrace ou un collecteur interne dans son VPC, votre code émet simplement en OTLP vers un OpenTelemetry Collector configurable au déploiement.",
+            "Évitez de déployer d'emblée un échantillonnage complexe ou 50 métriques personnalisées sur un pilote à faible volume : sur 200 à 5 000 dossiers par jour, conserver 100 % des traces d'erreur et des traces lentes (tail-based sampling ou 100 % simple au début) coûte très peu et garantit qu'aucun incident rare ne passe entre les mailles."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Le risque sécurité majeur d'une télémétrie trop bavarde est la fuite involontaire de PII ou de secrets (en-têtes `Authorization`, numéros de RIB, emails dans les requêtes SQL). Configurez explicitement un processeur de redaction dans le collecteur OTel et ne capturez jamais les corps de requêtes bruts par défaut.",
+            "Avant la passation, assurez-vous que l'Engineering client sait filtrer une trace par `tenant_id` ou identifiant métier pour résoudre seul un ticket opérateur."
+          ],
+          "bullets": [
+            "Propager l'en-tête W3C `traceparent` à travers les workers asynchrones (SQS, Celery, Temporal) pour ne pas casser la chaîne de traces.",
+            "Filtrer strictement les en-têtes sensibles et les paramètres contenant des PII avant export hors du VPC.",
+            "Corréler traces techniques et identifiant métier anonymisé (ex. hash du n° de dossier) pour remonter instantanément un cas signalé par un opérateur."
+          ]
+        }
+      ]
     },
     {
       "id": "t10",
       "name": "Datadog / Grafana + Prometheus",
       "category": "Observabilité & Prod",
-      "role": "Suivre les SLO, la latence, les taux d'erreur et surtout les métriques métier en production.",
-      "when": "Pour piloter le lancement pilote et prouver la valeur à l'Exec sur un tableau de bord partagé.",
-      "pitfall": "Surveiller uniquement le CPU et les HTTP 200 sans aucun indicateur d'adoption ou d'erreur métier."
+      "role": "Piloter les SLO, la latence, les taux d'erreur et surtout les métriques métier d'adoption en production.",
+      "when": "Dès l'ouverture du pilote pour superviser l'exploitation quotidienne et prouver la valeur à l'Exec sur un tableau de bord partagé.",
+      "pitfall": "Surveiller uniquement le CPU, la RAM et les HTTP 200 sans aucun indicateur d'adoption, de quarantaine ou de rejet métier.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Un tableau de bord utile en mission FDE se divise toujours en deux écrans distincts. Le premier écran est destiné à l'exploitation (FDE et Engineering client) : taux d'erreur par endpoint, latence P50/P95/P99, profondeur de la file d'attente, taille de la DLQ, volume mis en quarantaine et fraîcheur du dernier batch ERP.",
+            "Le second écran est destiné au suivi produit et au sponsor Exec : nombre d'opérateurs actifs par jour, volume de dossiers traités, temps médian comparé à la baseline initiale, taux d'acceptation sans modification, taux de bascule manuelle et top 3 des motifs de rejet. Ce deuxième tableau est l'outil le plus puissant pour animer les revues hebdomadaires du pilote et sécuriser la Phase 2."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **Datadog** si l'éditeur ou le client dispose déjà d'un compte entreprise : mise en place rapide, corrélation native logs/traces/métriques et alertes simples à configurer, au prix d'une facture qui peut grimper vite si l'on indexe des tags à haute cardinalité.",
+            "Choisissez **Grafana + Prometheus (et Loki/Tempo)** lorsque le client impose un hébergement 100 % dans son VPC ou on-premise, ou souhaite maîtriser les coûts de licences. Quel que soit l'outil, exportez vos tableaux de bord et règles d'alerte en code (JSON / Terraform) afin de pouvoir les répliquer d'un client à l'autre en dix minutes."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "La cardinalité des labels Prometheus/Datadog est un piège classique : ne mettez jamais un `user_id` ou un `invoice_id` en étiquette de métrique, sous peine d'exploser la mémoire ou la facture. Réservez les identifiants unitaires aux logs et traces, et gardez des dimensions bornées (`tenant`, `filiale`, `status`, `error_type`) dans les métriques.",
+            "Enfin, appliquez la règle zéro alerte morte : chaque alerte déclenchée doit correspondre à un SLO clair et contenir le lien direct vers le runbook de résolution."
+          ],
+          "bullets": [
+            "Associer systématiquement les métriques métier à la baseline mesurée lors du cadrage (ligne de référence visible sur le graphique).",
+            "Configurer des alertes basées sur le taux de consommation du budget d'erreur (burn rate) plutôt que sur des pics isolés d'une seconde.",
+            "Versionner les dashboards et alertes dans Git pour éviter les modifications manuelles perdues."
+          ]
+        }
+      ]
     },
     {
       "id": "t11",
       "name": "Sentry",
       "category": "Observabilité & Prod",
-      "role": "Capturer les exceptions applicatives (frontend et backend) avec contexte reproductible.",
-      "when": "Indispensable sur les interfaces opérateurs pour voir ce qui casse réellement dans leur journée.",
-      "pitfall": "Ne pas filtrer les erreurs non critiques ni relier les alertes à un propriétaire d'astreinte."
+      "role": "Capturer automatiquement les exceptions applicatives (frontend et backend) avec contexte reproductible et regroupement intelligent.",
+      "when": "Indispensable dès les premiers tests pilotes sur les interfaces opérateurs et les backends pour voir immédiatement ce qui casse dans leur journée.",
+      "pitfall": "Laisser remonter des centaines d'erreurs non critiques (extensions navigateur, timeouts mineurs) sans filtrage ni propriétaire d'astreinte.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Les opérateurs métier remontent rarement les bugs mineurs qu'ils rencontrent : après deux clics qui échouent silencieusement ou un écran qui fige, ils ferment simplement l'onglet et retournent sur Excel. **Sentry** ferme cet angle mort en capturant chaque exception JavaScript frontend (avec breadcrumbs des derniers clics et appels réseau) et chaque exception backend (avec stacktrace sourcemappée, version de release et contexte métier non sensible).",
+            "Couplé aux commits Git et aux numéros de release déployés par la CI, Sentry identifie en quelques secondes quelle mise en production a introduit une régression et combien d'opérateurs distincts sont touchés — ce qui permet de prioriser les correctifs par impact réel plutôt qu'au ressenti."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Sentry (SaaS UE ou self-hosted si exigé par le RSSI) reste le standard le plus rapide à mettre en œuvre pour le suivi d'exceptions applicatives, avec une excellente lisibilité des stacktraces frontend/backend. Si le client utilise déjà Datadog Error Tracking ou Bugsnag sur son SI, alignez-vous sur son outil existant plutôt que de multiplier les consoles à surveiller lors de la passation.",
+            "N'activez pas l'enregistrement vidéo de session (Session Replay) par défaut sur des outils manipulant des données financières, RH ou médicales : la surface de fuite PII dépasse presque toujours le bénéfice de diagnostic."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Configurez impérativement le `beforeSend` et le Data Scrubbing côté serveur pour supprimer tout corps de formulaire, jeton d'authentification, email ou montant sensible avant l'envoi des événements. Définissez des règles d'alerting ciblées : notifier Slack/PagerDuty uniquement sur une nouvelle erreur touchant plusieurs utilisateurs ou un taux d'erreur anormal, jamais sur chaque exception unitaire isolée.",
+            "À la passation, reliez le projet Sentry au backlog Linear/Jira du Support et de l'Engineering client avec une règle claire de triage hebdomadaire et un propriétaire désigné pour chaque nouveau groupe d'erreurs bloquant les utilisateurs."
+          ],
+          "bullets": [
+            "Uploader les source maps en CI sans les exposer publiquement en production.",
+            "Taguer chaque événement avec `environment`, `release` et `tenant_id` (jamais de données nominatives brutes).",
+            "Filtrer les erreurs tierces parasites (extensions navigateur, bloqueurs réseau) dès la première semaine pour garder un signal propre."
+          ]
+        }
+      ]
     },
     {
       "id": "t12",
       "name": "LaunchDarkly / Unleash / Feature Flags",
       "category": "Observabilité & Prod",
-      "role": "Déployer progressivement par cohorte et disposer d'un kill switch instantané sans redéployer.",
-      "when": "À chaque ouverture d'une nouvelle fonctionnalité ou d'une automatisation à risque.",
-      "pitfall": "Accumuler des flags obsolètes jamais nettoyés qui rendent le comportement imprévisible."
+      "role": "Déployer progressivement par cohorte utilisateur et disposer d'un kill switch instantané sans redéployer le code.",
+      "when": "À chaque ouverture d'une nouvelle automatisation, d'une règle métier risquée, d'un changement de modèle IA ou d'un élargissement à une nouvelle filiale.",
+      "pitfall": "Accumuler des dizaines de flags obsolètes jamais nettoyés qui doublent les chemins d'exécution et rendent le système imprévisible.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Les feature flags séparent deux événements que les équipes confondent souvent : le **déploiement** technique du code (poussé en production de manière continue et sûre) et l'**activation** métier pour les utilisateurs. En mission FDE, cela permet de livrer le code d'une nouvelle filiale ou d'un nouveau modèle LLM en production, de le tester en conditions réelles sur un seul compte interne, puis d'ouvrir progressivement à 5 opérateurs pilotes avant de généraliser.",
+            "Surtout, les flags opérationnels servent de **kill switch** : si l'ERP client commence à envoyer des montants corrompus ou si un fournisseur IA dérive, basculer un flag coupe l'ingestion ou l'écriture automatique en quelques secondes, sans attendre un `git revert` et un pipeline CI/CD de vingt minutes, tout en basculant l'interface en mode manuel propre."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **LaunchDarkly** si l'organisation l'utilise déjà et souhaite une gouvernance avancée (approbations, journal d'audit SSO, ciblage fin). Choisissez **Unleash** (open-source, auto-hébergeable) lorsque le client exige une exécution 100 % dans son VPC sans appel externe.",
+            "Pour un premier wedge simple ne nécessitant que 3 à 5 drapeaux (activation pilote, kill switch ingestion, kill switch écriture ERP), une simple table PostgreSQL mise en cache 10 secondes avec interface d'administration protégée RBAC et journal d'audit suffit largement — inutile d'introduire un abonnement SaaS supplémentaire avant d'en avoir le besoin réel."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Distinguez explicitement deux catégories de flags dans leur nommage et leur cycle de vie : les **flags de déploiement** (`release_*`), temporaires et dotés d'une date de suppression obligatoire sous 30 jours après généralisation, et les **kill switches opérationnels** (`ops_killswitch_*`), permanents, documentés dans le runbook et testés régulièrement.",
+            "Prévoyez toujours une valeur par défaut sûre (`fail-closed` sur les actions automatiques à risque) si le service de flags est momentanément injoignable."
+          ],
+          "bullets": [
+            "Tester réellement le basculement du kill switch en pré-production avant le Jour J pour vérifier qu'aucune donnée n'est perdue.",
+            "Journaliser toute modification d'état de flag (qui a activé/coupé quoi et quand) dans la piste d'audit.",
+            "Créer le ticket de suppression d'un flag temporaire le jour même de sa création."
+          ]
+        }
+      ]
     },
     {
       "id": "t13",
       "name": "Docker / Terraform / GitHub Actions",
       "category": "Observabilité & Prod",
-      "role": "Garantir des déploiements reproductibles, versionnés et un rollback rapide en un clic.",
-      "when": "Dès le passage hors poste local, y compris pour un déploiement on-premise ou VPC client.",
-      "pitfall": "Faire des modifications manuelles en SSH sur le serveur de production (configuration drift)."
+      "role": "Garantir des environnements reproductibles, des déploiements versionnés et un rollback fiable en un clic, y compris en VPC client.",
+      "when": "Dès le premier passage hors poste local, quel que soit le mode d'hébergement (cloud éditeur, VPC client ou serveur on-premise).",
+      "pitfall": "Appliquer des correctifs rapides manuellement en SSH sur la machine de production (configuration drift), rendant tout redéploiement imprévisible.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "L'un des pièges les plus fréquents en déploiement terrain consiste à « bricoler rapidement » sur le serveur du client pour tenir une date de pilote : installer un paquet système en SSH, éditer un fichier de configuration à la main ou copier un script local via `scp`. Deux mois plus tard, personne ne sait reconstruire l'environnement après une panne matérielle ni reproduire un bug en pré-production.",
+            "La discipline minimale tient en trois briques : **Docker** fige l'application et ses dépendances dans des images immuables taguées par SHA Git (jamais `:latest` en prod) ; **Terraform** (ou OpenTofu) décrit l'infrastructure (bases, files, rôles IAM moindre privilège, réseau) de manière versionnée et revue en Pull Request ; **GitHub Actions** (ou GitLab CI) exécute automatiquement lint, tests unitaires, evals IA, scan de vulnérabilités et déploiement progressif."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Adaptez le niveau d'infrastructure à la taille du wedge : un service conteneurisé déployé sur ECS Fargate, Cloud Run, App Service ou un Docker Compose durci sur VM client suffit pour la grande majorité des wedges. Évitez de déployer un cluster Kubernetes complet si le client n'a pas déjà une équipe plateforme dédiée pour l'exploiter après la passation.",
+            "Si le client opère sur GitLab CI ou Azure DevOps, portez le pipeline sur son outil natif plutôt que d'imposer GitHub Actions : les scripts de validation (par exemple `pytest`, `validate.js`) doivent rester indépendants du moteur CI."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Un rollback rapide exige deux disciplines : des images immuables conservées dans un registre privé, et des migrations de base de données rétrocompatibles (pattern *expand-and-contract* : on ajoute d'abord la nouvelle colonne sans casser l'ancienne version de l'application, et on ne supprime l'ancienne qu'après stabilisation).",
+            "Avant la passation, exécutez un déploiement complet et un rollback de bout en bout avec l'Engineering client à partir du dépôt Git seul, sans aucune intervention manuelle sur les serveurs."
+          ],
+          "bullets": [
+            "Épingler les versions exactes des images de base et exécuter les conteneurs en utilisateur non-root.",
+            "Utiliser OIDC (fédération d'identité) entre la CI et le cloud plutôt que des clés statiques longue durée.",
+            "Stocker l'état Terraform dans un backend distant chiffré avec verrouillage concurrent activé."
+          ]
+        }
+      ]
     },
     {
       "id": "t14",
       "name": "Langfuse / Arize Phoenix / Braintrust",
       "category": "IA, Evals & Agents",
-      "role": "Tracer chaque appel LLM (prompts, coûts, latences, outils appelés) et faire tourner des campagnes d'évaluation.",
-      "when": "Obligatoire avant toute mise en prod d'un workflow IA pour détecter les régressions.",
-      "pitfall": "Évaluer un prompt « au feeling » sur 3 exemples au lieu d'un dataset réel versionné."
+      "role": "Tracer chaque appel LLM (prompts, versions, latences, coûts, outils appelés) et piloter des campagnes d'évaluation chiffrées.",
+      "when": "Obligatoire avant toute mise en production d'un workflow IA pour mesurer les gains réels et détecter les régressions silencieuses.",
+      "pitfall": "Modifier un prompt ou changer de modèle en se fiant à trois tests manuels au feeling au lieu d'un dataset réel versionné.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Un pipeline IA sans observabilité dédiée est une boîte noire imprévisible. En production, une dérive de qualité peut venir d'un changement de format documentaire client, d'une mise à jour silencieuse du fournisseur de modèle, d'un passage mal récupéré par le RAG ou d'une boucle d'appels d'outils trop coûteuse. Les plateformes d'observabilité et d'eval LLM enregistrent l'arbre complet de chaque exécution : documents récupérés, prompt exact rendu, réponse structurée, tokens consommés, latence et coût unitaire.",
+            "Surtout, elles permettent de convertir immédiatement un cas raté en production (signalé par un opérateur qui corrige une suggestion) en nouvel exemple dans le jeu d'évaluation versionné. La boucle d'amélioration cesse d'être artisanale pour devenir scientifique : chaque nouvelle version de prompt ou de modèle est comparée côte à côte à la version précédente sur le même jeu de 100 cas réels."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **Langfuse** (open-source, déployable en conteneur Docker dans le VPC client) dès que la confidentialité interdit d'envoyer des traces vers un SaaS tiers : c'est souvent le choix le plus simple à faire valider par un RSSI européen. Choisissez **Arize Phoenix** si vous privilégiez une intégration native OpenTelemetry (OpenInference) orientée analyse d'embeddings et retrieval RAG.",
+            "Choisissez **Braintrust** lorsque le client autorise un SaaS managé et que l'équipe veut une interface très fluide pour la notation humaine conjointe avec les experts métier (SME) et le suivi des expériences en CI."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Le principal piège sécurité est d'envoyer dans les traces d'observabilité LLM exactement les PII que vous veniez de masquer : assurez-vous que la redaction déterministe intervient en amont de la trace, ou hébergez l'instance dans le périmètre sécurisé du client avec politique de rétention courte (30 à 90 jours).",
+            "Reliez les scores d'évaluation à des métriques métier concrètes (exactitude sur le montant TTC, respect de l'abstention) plutôt qu'à des notes abstraites de type « 4,2/5 en serviabilité »."
+          ],
+          "bullets": [
+            "Versionner chaque prompt et chaque configuration de modèle avec le SHA applicatif pour corréler instantanément une dérive.",
+            "Suivre le coût unitaire par dossier (P50 et P95) pour vérifier que la marge du cas d'usage reste positive.",
+            "Capturer le feedback explicite des opérateurs (accepté / corrigé / rejeté) directement sur la trace correspondante."
+          ]
+        }
+      ]
     },
     {
       "id": "t15",
       "name": "Promptfoo / Pytest + Golden Datasets",
       "category": "IA, Evals & Agents",
-      "role": "Automatiser les tests de non-régression IA dans la CI sur des cas réels et des tests d'injection.",
-      "when": "Avant chaque changement de modèle, de prompt ou de stratégie de récupération RAG.",
-      "pitfall": "Utiliser des benchmarks publics au lieu des cas pièges tirés de la production du client."
+      "role": "Automatiser les tests de non-régression IA, les comparaisons de modèles et les tests d'injection de prompt directement dans la CI.",
+      "when": "Avant chaque changement de prompt, de modèle, de chunking RAG ou d'outil agent, et à chaque nouvelle anomalie découverte en prod.",
+      "pitfall": "S'appuyer sur des benchmarks publics généralistes (MMLU, GPQA) au lieu de cas pièges tirés de la production réelle du client.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "L'évaluation automatisée est ce qui transforme un prototype LLM en composant d'ingénierie opérable. Dès la première semaine d'un projet IA, le FDE assemble un **golden dataset** de 50 à 150 cas réels (anonymisés si nécessaire), couvrant quatre catégories équilibrées : cas nominaux majoritaires, cas limites (scans dégradés, tableaux multi-pages, abréviations métier), cas d'abstention (l'information n'est pas présente -> le modèle doit refuser de deviner) et cas adversariaux (tentatives d'injection de prompt glissées dans le texte source).",
+            "Sur chaque Pull Request touchant au pipeline IA, la suite d'évaluation exécute des assertions majoritairement déterministes : validation du schéma JSON/Pydantic, égalité exacte sur les montants/codes/dates, présence de citations vérifiables, absence de fuite PII et respect du budget de latence et de coût. Le « LLM-as-a-judge » n'est utilisé qu'en complément sur les critères purement rédactionnels, et toujours calibré contre des annotations humaines."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **Pytest** intégré au dépôt applicatif lorsque votre pipeline est déjà en Python et combine prétraitement, recherche hybride, règles déterministes et appels LLM : un seul outil de test pour tout le système, exécution rapide avec mocks ou appels réels en CI nocturne, zéro nouvel écosystème à apprendre pour l'Engineering client.",
+            "Choisissez **Promptfoo** lorsque vous voulez comparer rapidement en matrice 3 modèles × 4 variantes de prompts, partager un rapport HTML visuel avec des Product Managers ou exécuter des batteries de red-teaming prêtes à l'emploi contre les injections de prompt."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Un golden dataset figé perd sa valeur en quelques mois (phénomène de sur-ajustement sur les cas connus) : instaurez une routine simple où chaque bug IA remonté en production ajoute un nouveau cas au dataset avant le merge du correctif, tout en gardant un petit jeu de validation caché (holdout) jamais utilisé pendant le réglage des prompts.",
+            "N'exécutez pas 500 appels coûteux à chaque commit mineur : lancez un sous-ensemble rapide de 25 cas critiques sur chaque PR, et la suite complète chaque nuit ou avant chaque release."
+          ],
+          "bullets": [
+            "Toujours inclure une baseline déterministe simple dans la matrice d'eval pour prouver que le LLM apporte un gain net.",
+            "Bloquer le merge CI si la précision sur les champs critiques ou le taux d'abstention régresse sous le seuil convenu.",
+            "Anonymiser rigoureusement les cas réels avant de les commiter dans Git."
+          ]
+        }
+      ]
     },
     {
       "id": "t16",
       "name": "Presidio / Regex déterministes (Masquage PII)",
       "category": "IA, Evals & Agents",
-      "role": "Détecter et masquer les données sensibles (RIB, NSS, emails) avant envoi vers un modèle externe.",
-      "when": "Systématiquement lorsque le dossier sécurité impose une réduction du blast radius PII.",
-      "pitfall": "Croire qu'un prompt « ignore les données sensibles » suffit à satisfaire un RSSI."
+      "role": "Détecter, pseudonymiser ou masquer les données sensibles (RIB/IBAN, NSS, cartes, emails, téléphones) avant tout envoi vers un tiers ou stockage de logs.",
+      "when": "Systématiquement lorsque des documents bruts ou champs texte libre contiennent des données personnelles et doivent transiter vers un LLM ou un outil d'observabilité.",
+      "pitfall": "Croire qu'une consigne dans le prompt (« ignore les RIB et ne les mémorise pas ») constitue une barrière de sécurité acceptable pour un RSSI.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "En grand compte, le blocage RSSI numéro un sur les projets IA porte sur la fuite de données personnelles ou bancaires vers un sous-traitant externe. La réponse crédible combine deux couches : un engagement contractuel zéro rétention (ZDR) côté fournisseur et, surtout, une réduction technique de la surface d'exposition en amont de l'appel réseau.",
+            "Le pattern éprouvé consiste à exécuter un middleware déterministe qui remplace chaque donnée structurée sensible par un jeton réversible en mémoire pour la durée de la requête (`<IBAN_1>`, `<EMAIL_2>`, `<PHONE_1>`), conserve la table de correspondance uniquement dans le VPC client le temps du traitement, puis réinjecte si nécessaire la valeur vérifiée après retour du modèle. Sur les champs purement structurés comme un IBAN (clé de contrôle modulo 97) ou un SIRET (algorithme de Luhn), l'extraction reste 100 % déterministe sans jamais passer par le LLM."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Commencez toujours par des **expressions régulières déterministes + validations de clés de contrôle** (IBAN/RIB, NIR/NSS, SIREN/SIRET, cartes Luhn, emails, téléphones français/internationaux) : exécution en moins de 2 ms, zéro faux négatif sur les formats connus et explicabilité totale devant un auditeur sécurité.",
+            "Ajoutez **Microsoft Presidio** (moteur NER spaCy + reconnaisseurs personnalisés, auto-hébergé dans le VPC) uniquement lorsque vous devez aussi masquer des entités non structurées dans du texte libre (noms de personnes, adresses postales, diagnostics médicaux), en mesurant le taux de rappel et de faux positifs sur un échantillon réel du client (Presidio par défaut est calibré pour l'anglais et nécessite impérativement des reconnaisseurs français adaptés)."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Ne sous-estimez jamais l'impact du masquage sur les performances métier : masquer abusivement des numéros de bons de commande ou des codes articles parce qu'une regex trop large les confond avec des téléphones casse la logique de rapprochement. Testez le pipeline complet (masquage + LLM + démasquage) dans votre golden dataset.",
+            "Pour la revue RSSI, fournissez un rapport automatisé démontrant sur 50 documents réels anonymisés le taux de détection des champs sensibles et l'absence totale de PII dans les requêtes sortantes et les logs."
+          ],
+          "bullets": [
+            "Ne jamais journaliser la table de correspondance token <-> valeur réelle.",
+            "Vérifier aussi les métadonnées des fichiers (auteur PDF, commentaires Excel, noms de fichiers) qui contiennent souvent des noms ou identifiants clients.",
+            "Combiner masquage technique, ZDR contractuel et chiffrement en transit/repos dans la fiche blast radius remise au RSSI."
+          ]
+        }
+      ]
     },
     {
       "id": "t17",
       "name": "Hybrid Search (BM25 + Vecteurs + Filtres ACL)",
       "category": "IA, Evals & Agents",
-      "role": "Combiner recherche lexicale exacte (codes, références) et sémantique tout en appliquant les droits d'accès.",
-      "when": "Sur tout projet RAG métier manipulant des références produit, contrats ou procédures internes.",
-      "pitfall": "Déployer une recherche purement vectorielle qui rate les numéros de référence exacts et ignore les ACL."
+      "role": "Combiner recherche lexicale exacte (codes, références, numéros de contrat) et recherche sémantique vectorielle tout en appliquant strictement les droits d'accès.",
+      "when": "Sur tout projet RAG métier manipulant des contrats, procédures techniques, catalogues pièces ou bases documentaires cloisonnées par droits.",
+      "pitfall": "Déployer un index purement vectoriel qui rate les références exactes et filtre les permissions après génération (ou dans le prompt) au lieu de la requête d'index.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "La grande majorité des échecs de RAG en entreprise ne viennent pas du modèle de génération, mais d'une récupération (retrieval) médiocre ou non sécurisée. Lorsqu'un technicien cherche la procédure associée au code pièce `AX-4092-B` ou à la clause `Art. 14.3`, une recherche uniquement vectorielle ramène souvent des passages sémantiquement proches mais portant sur un autre modèle ou un autre article.",
+            "Une architecture de récupération robuste exécute en parallèle une recherche lexicale **BM25** (exactitude sur codes, noms propres, acronymes métier) et une recherche **vectorielle** (synonymes, reformulations), fusionne les scores (ex. Reciprocal Rank Fusion — RRF), applique un reranker léger si l'eval prouve un gain net, et retourne des passages accompagnés de leurs métadonnées exactes (document, page, date de validité, section) pour générer des citations vérifiables."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Inutile de déployer une base vectorielle dédiée exotique dès le Jour 1 : **PostgreSQL + pgvector + pg_trgm / full-text (`tsvector`)** couvre proprement jusqu'à plusieurs centaines de milliers de chunks avec transactions ACID, filtres SQL ACL natifs et zéro nouvelle base à exploiter pour l'Engineering client.",
+            "Passez à **Elasticsearch / OpenSearch**, **Qdrant** ou **Weaviate** uniquement lorsque la volumétrie (millions de documents), les exigences de latence multi-tenant ou l'infrastructure existante du client le justifient réellement."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Le pré-filtrage des droits d'accès (**ACL / RBAC**) au moment de la requête dans l'index est non négociable : chaque chunk indexé porte les groupes ou filiales autorisés, synchronisés depuis le système source (SharePoint, Drive, ERP), et la requête filtre impérativement avant le classement final. Ne comptez jamais sur le LLM pour « ne pas révéler » un passage déjà injecté dans son contexte.",
+            "Soignez également le prétraitement (tableaux conservés en Markdown ou HTML structuré, gestion de la fraîcheur et suppression des documents archivés ou supprimés dans la source) et mesurez le rappel@k séparément de la génération."
+          ],
+          "bullets": [
+            "Tester automatiquement l'étanchéité ACL dans la CI : un utilisateur Filiale A ne doit récupérer zéro chunk Filiale B.",
+            "Inclure des questions sans réponse dans le golden dataset pour mesurer le taux d'abstention propre.",
+            "Gérer explicitement la suppression et la mise à jour incrémentale des documents sources pour éviter les citations obsolètes."
+          ]
+        }
+      ]
     },
     {
       "id": "t18",
       "name": "OIDC / SAML 2.0 / Okta / Entra ID",
       "category": "Sécurité & IAM",
-      "role": "Intégrer l'authentification unique (SSO) et la gestion des groupes/rôles de l'entreprise cliente.",
-      "when": "Prérequis quasi systématique pour obtenir le feu vert production d'un grand compte.",
-      "pitfall": "Traiter le SSO en fin de projet alors qu'il dépend souvent d'une équipe IAM externe aux délais longs."
+      "role": "Intégrer l'authentification unique d'entreprise (SSO) et la synchronisation des groupes et rôles directement depuis l'annuaire client.",
+      "when": "Dès la semaine 1 de tout déploiement grand compte : c'est un prérequis quasi systématique du RSSI et souvent le principal chemin critique calendaire.",
+      "pitfall": "Laisser l'intégration SSO pour la fin du projet alors qu'elle dépend d'une équipe IAM externe dont les délais de traitement dépassent plusieurs semaines.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Dans une entreprise structurée, les mots de passe locaux gérés par un outil tiers sont interdits pour une raison simple : le jour où un collaborateur quitte l'entreprise ou change de filiale, son accès doit être révoqué instantanément depuis l'annuaire central (Okta, Microsoft Entra ID, Ping Identity). L'intégration SSO n'est donc pas un confort utilisateur, c'est une exigence de gouvernance d'accès.",
+            "Dès le kick-off du wedge, le FDE envoie à l'équipe IAM cliente une fiche technique d'une page contenant les URL de callback, les claims attendus (`email`, `sub`, `groups` ou rôles applicatifs), le certificat/JWKS et la demande de création d'un groupe pilote restreint. En parallèle, il teste le flux complet en pré-production avec un vrai compte utilisateur pour vérifier le mapping des groupes, l'expiration de session et la gestion du déprovisionnement."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Privilégiez **OIDC (OpenID Connect)** dès que possible : protocole moderne basé sur JSON/JWT, plus simple à déboguer, rotation automatique des clés via l'endpoint `/.well-known/openid-configuration`, et prise en charge native par Entra ID et Okta. Acceptez **SAML 2.0** lorsqu'imposé par une politique IAM historique du client, en utilisant une bibliothèque éprouvée et maintenue (jamais de parsing XML maison).",
+            "Pour le cycle de vie des utilisateurs (création/suppression automatique avant même la connexion), n'ajoutez **SCIM** qu'à partir du moment où le périmètre dépasse quelques dizaines d'utilisateurs ou que le RSSI l'exige pour le contrôle d'accès documentaire (RAG)."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Vérifiez impérativement la validation cryptographique complète des jetons (signature, `iss`, `aud`, `exp`, `nonce`) et ne vous fiez jamais à l'adresse email comme identifiant primaire immuable (une personne qui change de nom de famille change d'email) : utilisez le `sub` ou l'`oid` immuable fourni par l'IdP.",
+            "Attention au piège classique d'Entra ID : lorsqu'un utilisateur appartient à plus de 150 ou 200 groupes, le jeton ne contient plus la liste des groupes mais un lien d'overage ; utilisez des App Roles dédiés à votre application plutôt que l'ensemble des groupes AD de l'entreprise."
+          ],
+          "bullets": [
+            "Ouvrir la demande IAM dès le Jour 2 du projet et l'inscrire dans le tableau de risques avec propriétaire nommé.",
+            "Désactiver tout compte de test local et tout contournement d'authentification avant le passage en production.",
+            "Documenter dans le runbook la date d'expiration des certificats SAML ou secrets client OIDC afin d'éviter une panne totale au bout d'un an."
+          ]
+        }
+      ]
     },
     {
       "id": "t19",
       "name": "Vault / AWS Secrets Manager / GCP Secret Manager",
       "category": "Sécurité & IAM",
-      "role": "Stocker, faire tourner et auditer les clés API, certificats et identifiants sans jamais les commiter.",
-      "when": "Dès la première connexion à un environnement client.",
-      "pitfall": "Partager des clés de production par messagerie ou les laisser dans un fichier .env non chiffré."
+      "role": "Stocker, injecter, faire tourner et auditer les clés API, certificats, identifiants base de données et secrets clients sans jamais les exposer en clair.",
+      "when": "Dès la toute première connexion à un environnement client (pré-production comme production), sans aucune exception temporaire.",
+      "pitfall": "Partager une clé API de production par email ou Slack, la commiter dans Git ou la laisser dans un fichier `.env` non chiffré sur un serveur.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Une fuite de secret lors d'un déploiement pilote suffit à faire annuler un contrat entier. Dès que le client fournit des identifiants (clé ERP, compte SFTP, secret client OIDC, clé fournisseur LLM), ils sont déposés immédiatement dans un gestionnaire de secrets chiffré et injectés à l'exécution via l'identité IAM du conteneur ou du service (IAM Role / Workload Identity), sans jamais transiter par Git ni par les variables en clair d'un fichier Docker.",
+            "En multi-tenant ou multi-filiales, chaque compte client dispose d'un espace de noms dédié (ex. `prod/client-x/erp-api-key`) avec politique d'accès au moindre privilège et journal d'audit indiquant quel service a lu quel secret et à quelle heure."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Utilisez **AWS Secrets Manager**, **GCP Secret Manager** ou **Azure Key Vault** selon le fournisseur cloud du déploiement : intégration native avec les rôles IAM, zéro serveur supplémentaire à opérer, chiffrement KMS et rotation automatisable à coût marginal.",
+            "Choisissez **HashiCorp Vault** (ou OpenBao) lorsque le client opère un environnement hybride, multi-cloud ou on-premise qui en dispose déjà, ou lorsque des secrets dynamiques à durée de vie courte (identifiants PostgreSQL générés à la volée pour 1 heure) sont exigés par le RSSI."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "La mise en place d'un gestionnaire de secrets ne dispense pas de protéger le dépôt Git : activez un scanner de secrets en pré-commit et en CI (gitleaks / GitHub Secret Scanning) pour bloquer tout commit accidentel. En cas d'exposition même brève d'une clé dans un log ou un historique Git, considérez-la comme compromise et effectuez une rotation immédiate.",
+            "Avant la passation, testez au moins une rotation de secret sans coupure de service (support simultané de deux clés actives pendant la fenêtre de bascule) et consignez la procédure dans le runbook."
+          ],
+          "bullets": [
+            "Séparer strictement les secrets de développement, pré-production et production (jamais la même clé ERP entre staging et prod).",
+            "Interdire l'affichage des variables d'environnement dans les messages d'erreur, traces Sentry ou logs de démarrage.",
+            "Planifier des alertes 30 jours avant l'expiration de tout certificat TLS, clé SSH SFTP ou secret OAuth client."
+          ]
+        }
+      ]
     },
     {
       "id": "t20",
       "name": "OPA (Open Policy Agent) / Modèles RBAC-ABAC",
       "category": "Sécurité & IAM",
-      "role": "Centraliser et tester les règles d'autorisation fines et l'isolation multi-tenant.",
-      "when": "Dès que plusieurs entités, filiales ou niveaux hiérarchiques cohabitent sur la même instance.",
-      "pitfall": "Disperser des conditions `if user.role == ...` incohérentes dans 15 endpoints différents."
+      "role": "Centraliser, versionner et tester unitairement les règles d'autorisation fines et l'isolation multi-tenant entre filiales et rôles.",
+      "when": "Dès que plusieurs entités, filiales, périmètres géographiques ou niveaux d'approbation financière cohabitent sur la même instance applicative.",
+      "pitfall": "Disperser des conditions `if user.role == ...` ad hoc et incohérentes dans quinze endpoints backend différents ou filtrer uniquement dans le frontend.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Dans une application B2B complexe, l'authentification (« qui es-tu ? ») n'est que la moitié du problème ; l'autorisation (« qu'as-tu le droit de lire, modifier ou valider ? ») est l'endroit où naissent les failles métier les plus graves : un opérateur de la Filiale A qui accède par modification d'URL à une facture de la Filiale B, ou un utilisateur junior qui valide un remboursement au-delà de son plafond hiérarchique.",
+            "La posture FDE consiste à centraliser toutes les décisions d'autorisation dans une couche unique, testable indépendamment des contrôleurs HTTP, avec une règle par défaut **deny-by-default** (tout ce qui n'est pas explicitement autorisé est refusé). En combinant **RBAC** (rôles : opérateur, valideur, admin) et **ABAC** (attributs : `filiale_id`, `montant <= 5000`, `statut == 'en_attente'`), chaque règle métier sensible devient explicite, auditable et prouvable devant le RSSI."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Pour un wedge simple comptant 3 à 5 rôles et une isolation par `tenant_id`, un module d'autorisation dédié dans votre backend (couplé si possible au **Row-Level Security — RLS** de PostgreSQL pour garantir l'isolation tenant au niveau base de données) est plus rapide à déployer et plus simple à maintenir qu'un service externe.",
+            "Adoptez **OPA (Open Policy Agent)** et son langage déclaratif Rego dès que les règles d'accès deviennent riches, évoluent fréquemment selon les clients ou doivent être évaluées de façon uniforme à travers plusieurs services (API backend, passerelle RAG, contrôle d'outils d'un agent IA)."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Une politique d'autorisation non testée est une faille latente : écrivez une matrice de tests automatisés qui tente explicitement des accès interdits (accès inter-filiales, dépassement de seuil financier, utilisateur sans rôle, accès documentaire RAG non autorisé) et bloque la CI en cas d'échec.",
+            "Côté audit, enregistrez chaque décision d'autorisation critique (notamment les refus répétés et les validations sensibles) avec l'identité de l'appelant, la ressource cible et la version de politique appliquée."
+          ],
+          "bullets": [
+            "Appliquer systématiquement le principe `deny-by-default` : l'absence de correspondance ou une erreur de service doit refuser l'accès.",
+            "Ne jamais faire confiance à un `tenant_id` ou `role` envoyé par le navigateur : toujours le dériver de la session vérifiée côté serveur.",
+            "Propager les mêmes règles d'autorisation aux exports CSV, aux webhooks, aux recherches RAG et aux outils appelables par un agent."
+          ]
+        }
+      ]
     },
     {
       "id": "t21",
       "name": "ADR (Architecture Decision Records) & Runbooks",
       "category": "Delivery & Parties prenantes",
-      "role": "Documenter les arbitrages (options écartées, trade-offs, dette custom) et les procédures d'exploitation.",
-      "when": "À chaque décision structurante et avant la passation à l'Engineering client ou au Support.",
-      "pitfall": "Garder tout le contexte dans la tête du FDE et bloquer toute passation future."
+      "role": "Documenter de façon concise les arbitrages techniques (options écartées, trade-offs, dette custom) et les procédures d'exploitation en cas de panne.",
+      "when": "À chaque décision structurante (batch vs stream, choix RAG, dette custom) et impérativement avant toute passation à l'Engineering client ou au Support.",
+      "pitfall": "Garder tout le contexte dans la tête du FDE ou rédiger des wikis fleuves de 50 pages que personne ne maintient ni ne lit sous incident.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Un FDE intervient pour quelques semaines ou quelques mois, mais le système déployé doit tourner pendant des années. Sans traces écrites sobres et versionnées dans le dépôt Git (`docs/adr/` et `docs/runbooks/`), le prochain ingénieur qui ouvrira le projet six mois plus tard ne comprendra pas pourquoi on a choisi un batch quotidien au lieu de Kafka, ni pourquoi tel mapping est isolé en JSON — et risquera de casser un compromis critique en voulant « nettoyer ».",
+            "Un **ADR** efficace tient en une page structurée en cinq rubriques fixes : Contexte et contraintes, Décision retenue, Options écartées (et pourquoi), Trade-offs assumés (délai, risque, coût, dette custom, lock-in) et Condition de révision (ce qui justifierait de changer cette décision plus tard). Un **runbook** efficace tient en une à deux pages par symptôme d'alerte : impact métier, activation éventuelle du kill switch, trois commandes de diagnostic rapide, procédure exacte de reprise/rollback et contacts d'escalade."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Stockez vos ADR et runbooks en **Markdown versionné directement dans le dépôt Git** à côté du code (revus en Pull Request comme le reste du code) plutôt que perdus dans un espace Confluence ou Notion déconnecté des releases. S'il faut partager une vue lisible au client, publiez automatiquement ces fichiers ou exportez-en une copie datée lors de la passation.",
+            "Ne rédigez pas un ADR pour chaque détail d'implémentation mineur : réservez-les aux décisions coûteuses à inverser, aux compromis vitesse/sûreté et à toute brique custom non généralisable."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Le seul test valable d'un runbook est le test en aveugle : avant de quitter un compte, demandez à un ingénieur du Support ou de l'Engineering client qui n'a pas codé le système d'exécuter réellement la procédure de diagnostic, de rejeu de quarantaine et de rollback en pré-production en suivant uniquement le runbook. Chaque moment d'hésitation indique une étape implicite à rendre explicite.",
+            "Reliez systématiquement chaque alerte Datadog/Grafana par un lien direct vers la section exacte du runbook correspondant."
+          ],
+          "bullets": [
+            "Nommer chaque ADR de manière chronologique et immuable (`0001-batch-vs-stream.md`) ; une nouvelle décision remplace la précédente sans effacer l'historique.",
+            "Indiquer explicitement dans l'ADR custom le coût annuel estimé et le propriétaire après passation.",
+            "Mettre à jour le runbook dans la même PR que tout changement d'infrastructure, de schéma ou de kill switch."
+          ]
+        }
+      ]
     },
     {
       "id": "t22",
       "name": "Linear / Jira + Tableau de risques datés",
       "category": "Delivery & Parties prenantes",
-      "role": "Rendre visibles les dépendances client, les jalons courts et le propriétaire unique de chaque risque.",
-      "when": "Dès le kick-off du wedge pour aligner Opérateurs, Engineering client, Sécurité et Exec.",
-      "pitfall": "Laisser un blocage politique sans date limite ni propriétaire explicite jusqu'à la veille du go-live."
+      "role": "Piloter l'exécution par jalons courts et rendre visibles les dépendances client, les blocages politiques et le propriétaire unique de chaque risque.",
+      "when": "Dès le kick-off du wedge pour aligner Opérateurs, Engineering client, Sécurité et Exec sur un rythme factuel hebdomadaire.",
+      "pitfall": "Laisser une dépendance critique ou un blocage politique sans propriétaire nommé ni date limite jusqu'à 48 heures avant le go-live.",
+      "guide": [
+        {
+          "heading": "Mise en œuvre terrain",
+          "paragraphs": [
+            "Les déploiements terrain dérapent rarement sur une seule grosse panne technique : ils dérapent par accumulation de petites attentes floues (« on attend encore le retour de la sécurité », « l'IT devait nous créer le compte SFTP la semaine dernière »). Un outil de suivi léger couplé à un **tableau de risques datés** transforme ces zones grises en faits pilotables.",
+            "Plutôt que d'exposer au client un backlog technique illisible de 120 tickets, le FDE structure l'avancement autour de 3 à 5 jalons courts (S1 : accès & baseline, S2 : intégration & revue RSSI, S3 : pilote 5 opérateurs, S4 : bilan & décision Phase 2) et maintient en tête de chaque compte rendu hebdomadaire un tableau de risques de 3 à 6 lignes maximum : Risque factuel, Impact sur le jalon, Propriétaire unique (côté éditeur ou client), Action de mitigation et Date limite."
+          ]
+        },
+        {
+          "heading": "Arbitrages & choix de l'outil",
+          "paragraphs": [
+            "Choisissez **Linear** pour l'exécution interne FDE et la synchronisation rapide avec l'équipe Produit/Engineering éditeur (vitesse, vue par cycles/jalons, faible friction administrative). Utilisez le **Jira** du client uniquement en interface si leur IT impose un ticket formel pour les demandes IAM, pare-feu ou ERP, en liant les deux plutôt que de dupliquer toute votre gestion quotidienne.",
+            "Pour le tableau de risques partagé avec l'Exec et le sponsor métier, une simple table Markdown, Notion ou Google Sheet d'une page relue en 5 minutes chaque semaine bat systématiquement un diagramme de Gantt complexe que personne ne met à jour."
+          ]
+        },
+        {
+          "heading": "Garde-fous & critères de passation",
+          "paragraphs": [
+            "Un risque attribué à « l'équipe IT » ou à « tout le monde » n'a aucun propriétaire : exigez toujours un nom précis (ou un rôle décisionnaire unique) et une échéance explicite. Ne promettez jamais une date de livraison qui dépend d'une action client non encore validée : formulez toujours le jalon en « J+10 après mise à disposition du groupe Entra ID ».",
+            "En fin de mission, le tableau de risques et les tickets de retour plateforme alimentent directement le bilan Exec et le backlog du Product Manager."
+          ],
+          "bullets": [
+            "Règle d'escalade claire : tout risque rouge non levé 48 h avant sa date limite remonte factuellement au sponsor Exec avec une option de contournement chiffrée.",
+            "Séparer nettement les tickets « wedge V1 » des demandes « Phase 2 / DEHORS » pour empêcher la dérive de périmètre.",
+            "Archiver en clôture la durée réelle de chaque blocage afin d'affiner les estimations des prochains déploiements."
+          ]
+        }
+      ]
     }
   ]
 };
